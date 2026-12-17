@@ -2062,7 +2062,15 @@ function editorAutomacao(inicial, aoSalvar) {
       h("option", { value: "" }, "Todas as contas do cliente"),
       estado.contas.map((c) => h("option", { value: c.id, selected: a.conta_id === c.id ? true : false }, `${PLAT[c.plataforma]} · ${c.username ? "@" + c.username : c.nome}`)));
     const gatilhos = h("div", { class: "opcoes-gatilho", role: "radiogroup", "aria-label": "Gatilho" }, Object.entries(GATILHOS).map(([k, [t, d]]) =>
-      h("label", { class: "opcao" }, h("input", { type: "radio", name: "gat", value: k, checked: a.gatilho === k, onchange: () => { a.gatilho = k; pintarForm(); pintarPrevia(); } }), h("span", {}, h("strong", {}, t), d))));
+      h("label", { class: "opcao" }, h("input", { type: "radio", name: "gat", value: k, checked: a.gatilho === k, onchange: () => {
+        a.gatilho = k;
+        // Resposta no post e escolha de posts só existem para comentário
+        if (k !== "comentario") {
+          const tinha = a.acoes.some((x) => x.tipo === "resposta_publica");
+          a.acoes = a.acoes.filter((x) => x.tipo !== "resposta_publica"); a.filtros.posts = []; especifico = false;
+          if (tinha) toast("“Responder o comentário” saiu: este gatilho começa no direct. Para palavra em comentário, use Comentário em post.");
+        }
+        pintarForm(); pintarPrevia(); } }), h("span", {}, h("strong", {}, t), d))));
 
     const usaPalavras = ["comentario", "dm_palavra"].includes(a.gatilho);
     const modo = h("select", { class: "input", onchange: (e) => { a.filtros.modo = e.target.value; pintarForm(); pintarPrevia(); } },
@@ -2137,6 +2145,7 @@ function editorAutomacao(inicial, aoSalvar) {
 
   async function salvar() {
     veu.querySelectorAll(".chips").forEach((b) => b.confirmar?.()); // palavra digitada sem apertar Enter
+    if (a.gatilho !== "comentario") { a.acoes = a.acoes.filter((x) => x.tipo !== "resposta_publica"); a.filtros.posts = []; }
     if (a.nome.trim().length < 2) return toast("Dê um nome à automação.", "erro");
     if (a.gatilho === "comentario" && especifico && !a.filtros.posts.length) return toast("Escolha pelo menos um post, ou marque Qualquer post ou reel.", "erro");
     if (!a.acoes.length) return toast("Adicione pelo menos uma ação.", "erro");
