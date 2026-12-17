@@ -1003,7 +1003,7 @@ function criarApiDemo() {
     async atualizarConta(cid, patch) { Object.assign(contas.find((c) => c.id === cid), patch); },
     async removerConta(cid) { contas.splice(contas.findIndex((c) => c.id === cid), 1); },
     async automacoes() { await espera(); return automacoes; },
-    async salvarAutomacao(a) { if (a.id) Object.assign(automacoes.find((x) => x.id === a.id), a); else automacoes.push({ ...a, id: id(), execucoes: 0 }); return a; },
+    async salvarAutomacao(a) { const t = new Date().toISOString(); if (a.id) Object.assign(automacoes.find((x) => x.id === a.id), a, { atualizado_em: t }); else automacoes.push({ ...a, id: id(), execucoes: 0, criado_em: t, atualizado_em: t }); return a; },
     async removerAutomacao(aid) { automacoes.splice(automacoes.findIndex((a) => a.id === aid), 1); },
     async execucoes(_, aid) {
       await espera();
@@ -1921,8 +1921,15 @@ function celularAuto(a, posts, conta) {
 
 function campoChips(valores, placeholder, rotulo) {
   const box = h("div", { class: "chips" });
-  const inp = h("input", { placeholder, "aria-label": rotulo, onkeydown: (e) => {
-    if ((e.key === "Enter" || e.key === ",") && inp.value.trim()) { e.preventDefault(); valores.push(inp.value.trim().slice(0, 60)); inp.value = ""; pintar(); box.dispatchEvent(new Event("mudou")); }
+  // Confirma o que ficou digitado sem Enter (ao sair do campo ou ao salvar), para a palavra não se perder
+  const confirmar = () => {
+    const novos = inp.value.split(",").map((t) => t.trim().slice(0, 60)).filter((t) => t && !valores.includes(t));
+    if (!inp.value.trim()) return;
+    valores.push(...novos); inp.value = ""; pintar(); box.dispatchEvent(new Event("mudou"));
+  };
+  box.confirmar = confirmar;
+  const inp = h("input", { placeholder, "aria-label": rotulo, onblur: confirmar, onkeydown: (e) => {
+    if ((e.key === "Enter" || e.key === ",") && inp.value.trim()) { e.preventDefault(); confirmar(); }
     if (e.key === "Backspace" && !inp.value && valores.length) { valores.pop(); pintar(); box.dispatchEvent(new Event("mudou")); }
   } });
   function pintar() {
@@ -2060,7 +2067,7 @@ function editorAutomacao(inicial, aoSalvar) {
       (a.gatilho === "comentario" ? [["qualquer", "Qualquer comentário"]] : []).concat([["contem", "Contém alguma das palavras"], ["exata", "É exatamente a palavra"]])
         .map(([v, t]) => h("option", { value: v, selected: a.filtros.modo === v ? true : false }, t)));
     if (a.gatilho === "dm_palavra" && a.filtros.modo === "qualquer") a.filtros.modo = "contem";
-    const palavras = campoChips(a.filtros.palavras, "digite e aperte Enter", "Palavras-chave"); palavras.addEventListener("mudou", pintarPrevia);
+    const palavras = campoChips(a.filtros.palavras, "digite a palavra (Enter para mais de uma)", "Palavras-chave"); palavras.addEventListener("mudou", pintarPrevia);
     const intervalo = h("input", { class: "input", type: "number", min: 0, max: 720, value: a.filtros.intervalo_horas ?? 24, onchange: (e) => (a.filtros.intervalo_horas = Math.max(0, Number(e.target.value) || 0)) });
 
     const listaAcoes = h("div", { class: "grade", style: "gap:var(--e2)" }, a.acoes.map((x, i) => blocoAcao(x, i)));
@@ -2127,6 +2134,7 @@ function editorAutomacao(inicial, aoSalvar) {
   }
 
   async function salvar() {
+    veu.querySelectorAll(".chips").forEach((b) => b.confirmar?.()); // palavra digitada sem apertar Enter
     if (a.nome.trim().length < 2) return toast("Dê um nome à automação.", "erro");
     if (a.gatilho === "comentario" && especifico && !a.filtros.posts.length) return toast("Escolha pelo menos um post, ou marque Qualquer post ou reel.", "erro");
     if (!a.acoes.length) return toast("Adicione pelo menos uma ação.", "erro");
