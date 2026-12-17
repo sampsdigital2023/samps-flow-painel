@@ -883,7 +883,7 @@ function criarApiDemo() {
     id: "po" + i, workspace_id: "ws1", conta_id: "c1", external_id: "1790000000000" + i, tipo: tipo === "REELS" ? "VIDEO" : tipo, legenda,
     media_url: capaDemo(legenda, i), thumbnail_url: capaDemo(legenda, i), permalink: "https://www.instagram.com/", curtidas, comentarios_qtd,
     publicado_em: new Date(Date.now() - dias * 86400000).toISOString(), sincronizado_em: new Date().toISOString() }));
-  const personas = [{ id: "p1", workspace_id: "ws1", nome: "Muse", padrao: true, ativa: true, usar_posts: true, modelo: "claude-opus-5-5", esforco: "low",
+  const personas = [{ id: "p1", workspace_id: "ws1", nome: "Muse", padrao: true, ativa: true, usar_posts: true, modelo: "muse-spark-1.3", esforco: "low",
     instrucoes: "Você é a Muse, do Studio Bella Pele. Fale com carinho e leveza, como uma recepcionista experiente. Trate por você.",
     base_conhecimento: "Limpeza de pele: R$ 180 (60 min).\nPeeling de diamante: R$ 150.\nPacote 3 limpezas: R$ 480.\nHorário: seg a sex 9h–19h, sáb 9h–14h.\nEndereço: Rua das Acácias, 120 – Centro.\nAgendamento pelo WhatsApp.",
     objetivo: "Tirar dúvidas e levar a pessoa a agendar pelo WhatsApp.", link_cta: "https://wa.me/5511999999999?text=Quero%20agendar", palavras_transbordo: ["atendente", "humano", "reclamação"] }];
@@ -2318,7 +2318,7 @@ async function telaIA(el) {
   carregando(el, 2);
   try { estado.personas = await API.personas(estado.ws.id); } catch (e) { return falhou(el, e, () => telaIA(el)); }
   let atual = estado.personas.find((p) => p.padrao) || estado.personas[0] || null;
-  const nova = () => ({ workspace_id: estado.ws.id, nome: "Muse", ativa: true, padrao: !estado.personas.length, modelo: "claude-opus-5-5", esforco: "low",
+  const nova = () => ({ workspace_id: estado.ws.id, nome: "Muse", ativa: true, padrao: !estado.personas.length, modelo: "muse-spark-1.3", esforco: "low",
     instrucoes: `Você é a Muse, assistente de ${estado.ws.nome}. Fale de forma simpática e direta, como alguém da equipe. Trate por você.`,
     base_conhecimento: "", objetivo: "Tirar dúvidas e levar a pessoa a comprar ou agendar pelo WhatsApp.", link_cta: "", palavras_transbordo: ["atendente", "humano", "reclamação"], usar_posts: true });
   if (!atual) atual = nova();
@@ -2332,11 +2332,11 @@ async function telaIA(el) {
       estado.personas.map((x) => h("button", { class: "filtro", type: "button", "aria-pressed": x.id === p.id ? "true" : "false", onclick: () => { atual = x; pintar(); } }, x.nome, x.padrao ? " · padrão" : "")),
       h("button", { class: "filtro", type: "button", onclick: () => { atual = nova(); atual.nome = "Nova persona"; atual.padrao = false; pintar(); } }, "+ Nova persona"));
     const editor = h("section", { class: "painel" },
-      h("div", { class: "painel-cab" }, h("h2", {}, "Persona"), h("span", { class: "selo ia", style: "margin-left:auto" }, icone("brilho"), "Claude · Anthropic")),
+      h("div", { class: "painel-cab" }, h("h2", {}, "Persona"), h("span", { class: "selo ia", style: "margin-left:auto" }, icone("brilho"), (p.modelo || "").startsWith("muse") ? "Muse · Meta" : (p.modelo || "").startsWith("gpt") ? "ChatGPT · OpenAI" : "Claude · Anthropic")),
       h("div", { class: "painel-corpo grade", style: "gap:var(--e3)" }, seletor,
         h("div", { class: "linha-campos" }, campo("Nome da IA", bind("nome", "input", { maxlength: 40 })),
-          campo("Modelo", h("select", { class: "input", onchange: (e) => (p.modelo = e.target.value) },
-            [["claude-opus-5-5", "Claude Opus 5.5 (mais inteligente)"], ["claude-sonnet-5-5", "Claude Sonnet 5.5 (equilíbrio)"], ["claude-haiku-5-5", "Claude Haiku 5.5 (mais barato)"]]
+          campo("Modelo", h("select", { class: "input", onchange: (e) => { p.modelo = e.target.value; pintar(); } },
+            [["muse-spark-1.3", "Muse Spark (Meta) · recomendado"], ["muse-wonder-1.0", "Muse Wonder (Meta) · mais inteligente"], ["gpt-5.4-mini", "ChatGPT (OpenAI)"], ["claude-sonnet-5-5", "Claude Sonnet 5.5 (Anthropic)"], ["claude-opus-5-5", "Claude Opus 5.5 (Anthropic)"]]
               .map(([v, t]) => h("option", { value: v, selected: p.modelo === v ? true : false }, t))))),
         campo("Personalidade e jeito de falar", bind("instrucoes", "textarea", { rows: 4, maxlength: 4000 })),
         campo("Base de conhecimento", bind("base_conhecimento", "textarea", { rows: 7, maxlength: 20000, placeholder: "Preços, horários, endereço, formas de pagamento, prazos, perguntas frequentes…" }),
