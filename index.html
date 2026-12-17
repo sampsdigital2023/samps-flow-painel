@@ -392,7 +392,7 @@ tr:last-child td{border-bottom:0}
 .pop-contas .pe{border-top:1px solid var(--linha);padding:var(--e2) var(--e3)}
 .pop-contas .pe .btn{width:100%;justify-content:center}
 .app.recolhida .lateral .conta-atual{padding:6px;justify-content:center}
-.app.recolhida .lateral .conta-atual > :not(.av-ws){display:none}
+.app.recolhida .lateral .conta-atual > :not(.av-ws):not(.av-perfil){display:none}
 .lateral .seletor{margin:0 0 var(--e3)}
 .topo .seletor{max-width:220px}
 @media(min-width:900px){.topo .seletor{display:none}}
@@ -459,6 +459,142 @@ tr:last-child td{border-bottom:0}
 .toast{padding:12px var(--e3);border-radius:var(--r-sm);background:var(--tinta);color:var(--superficie);font-size:14px;max-width:380px;animation:entra var(--t)}
 .toast.erro{background:var(--erro);color:#fff}
 .oculto{display:none!important}
+/* ---------- Seletor: perfis dos clientes com a foto do Instagram ---------- */
+.app.recolhida .lateral .conta-atual > .av-perfil{display:block}
+.conta-atual .nome{display:grid;line-height:1.2}
+.conta-atual .n1,.conta-atual .n2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conta-atual .n2{font:500 11.5px var(--fonte);color:var(--tinta-3)}
+.av-perfil{position:relative;flex:none;width:30px;height:30px}
+.av-perfil .av-ws{background:var(--superficie-2);color:var(--tinta-2);border:1px solid var(--linha)}
+.av-perfil .rede{position:absolute;right:-4px;bottom:-3px;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;background:var(--superficie);border:1px solid var(--linha)}
+.av-perfil .rede svg.i{width:10px;height:10px;stroke-width:2.2}
+.av-perfil .rede.instagram{color:#C13584} .av-perfil .rede.tiktok{color:var(--tinta)}
+.opc-conta .nome,.opc-perfil .nome{display:grid;line-height:1.25}
+.opc-conta .sub,.opc-perfil .sub{font-size:12px;color:var(--tinta-3);font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.opc-perfil{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 26px;border-radius:var(--r-sm);cursor:pointer;position:relative}
+.opc-perfil::before{content:"";position:absolute;left:14px;top:0;bottom:50%;width:8px;border-left:1px solid var(--linha-forte);border-bottom:1px solid var(--linha-forte);border-bottom-left-radius:6px}
+.opc-perfil:hover,.opc-perfil.foco{background:var(--superficie-2)}
+.opc-perfil[aria-selected="true"]{background:var(--primaria-clara)}
+.opc-perfil .nome{flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opc-perfil > svg.i{color:var(--primaria)}
+.pop-contas .pe{display:grid;grid-template-columns:1fr 1fr;gap:var(--e2)}
+.pop-contas .pe .btn{padding:0 8px}
+
+/* ---------- Automações: lista estilo ManyChat ---------- */
+.tit-secao{font:700 18px var(--fonte-titulo)}
+.situacao{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:5px;font:700 11px var(--fonte);letter-spacing:.05em;text-transform:uppercase;flex:none;white-space:nowrap;background:var(--superficie-2);color:var(--tinta-2);border:1px solid var(--linha)}
+.situacao.ao_vivo{background:var(--musgo-claro);color:var(--musgo);border-color:transparent}
+.situacao.parado{background:var(--ambar-claro);color:var(--ambar);border-color:transparent}
+.situacao .pulso{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulso 1.6s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.35}}
+.barra-auto{display:flex;flex-wrap:wrap;gap:var(--e2);align-items:center;margin-bottom:var(--e3)}
+.barra-auto select{width:auto}
+.busca-auto{position:relative;flex:1 1 220px;max-width:340px}
+.busca-auto svg.i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--tinta-3)}
+.busca-auto input{padding-left:38px}
+.tab-auto{background:var(--superficie);border:1px solid var(--linha);border-radius:var(--r);overflow:hidden;margin-bottom:var(--e4)}
+.tab-auto > .painel.vazio{border:0}
+.lin-auto{display:grid;grid-template-columns:minmax(0,1fr) 96px 120px auto;gap:var(--e3);align-items:center;padding:14px var(--e4);border-top:1px solid var(--linha);cursor:pointer;transition:background var(--t)}
+.lin-auto:first-child{border-top:0}
+.lin-auto:not(.cab):hover{background:var(--superficie-2)}
+.lin-auto.cab{cursor:default;padding-top:10px;padding-bottom:10px;font-size:12.5px;color:var(--tinta-3)}
+.lin-auto .num{font:600 15px var(--fonte-num)}
+.lin-auto .quando{font-size:13.5px;color:var(--tinta-2)}
+.nome-auto{display:flex;gap:var(--e3);align-items:flex-start;min-width:0}
+.nome-auto .situacao{margin-top:2px}
+.nome-auto .tit{display:block;font:600 15px var(--fonte);color:var(--tinta);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nome-auto .tit:hover{color:var(--primaria-escura);text-decoration:underline}
+.linha-gatilho{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font-size:13px;color:var(--tinta-2)}
+.linha-gatilho > svg.i{width:15px;height:15px;color:var(--tinta-3)}
+.linha-gatilho .pal{color:var(--tinta)}
+.mini-post.peq{width:26px;height:26px;border-radius:5px}
+.mini-post.peq svg{width:13px;height:13px}
+.acoes-lin{display:flex;gap:4px;align-items:center}
+@media(max-width:760px){
+  .lin-auto{grid-template-columns:1fr 1fr;padding:var(--e3)}
+  .lin-auto.cab{display:none}
+  .lin-auto .nome-auto{grid-column:1/-1}
+  .lin-auto .num::before,.lin-auto .quando::before{content:attr(data-rot) " ";display:block;font:400 11.5px var(--fonte);color:var(--tinta-3)}
+  .acoes-lin{grid-column:1/-1;justify-content:flex-end}
+}
+.bloco-modelos summary{cursor:pointer;font:600 15px var(--fonte-titulo);margin-bottom:var(--e3);color:var(--tinta-2)}
+.bloco-modelos summary:hover{color:var(--tinta)}
+
+/* ---------- Detalhe da automação ---------- */
+.det-cab{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e2) var(--e3);margin-bottom:var(--e4)}
+.det-cab h2{font:700 20px var(--fonte-titulo);min-width:0;overflow-wrap:anywhere}
+.det-acoes{margin-left:auto;display:flex;gap:var(--e2)}
+.det-auto{display:grid;gap:var(--e4);grid-template-columns:minmax(0,1fr);align-items:start}
+.det-auto > *{min-width:0}
+@media(min-width:1000px){.det-auto{grid-template-columns:minmax(280px,360px) minmax(0,1fr)}}
+.det-dir{display:grid;gap:var(--e3);min-width:0}
+.fluxo{display:grid;gap:0}
+.passo{position:relative;display:grid;gap:8px;padding:var(--e3);background:var(--superficie);border:1px solid var(--linha);border-radius:var(--r)}
+.passo + .passo{margin-top:22px}
+.passo + .passo::before{content:"";position:absolute;left:28px;top:-23px;height:22px;border-left:2px solid var(--linha-forte)}
+.passo-tit{font:600 14.5px var(--fonte-titulo)}
+.passo-txt{font-size:13.5px;color:var(--tinta-2)}
+.passo-txt:empty{display:none}
+.capas{display:flex;flex-wrap:wrap;gap:6px}
+.capas .mini-post{width:56px;height:56px}
+.pal-lista{display:flex;flex-wrap:wrap;gap:6px}
+.resp-pub{font-size:13.5px;padding:8px 10px;border-radius:8px;background:var(--superficie-2)}
+.msg-fluxo{display:grid;gap:6px;padding:10px 12px;border-radius:12px;background:var(--superficie-2);font-size:13.5px;white-space:pre-wrap}
+.botao-fluxo{display:block;text-align:center;padding:7px;border-radius:8px;background:var(--superficie);border:1px solid var(--linha);font-weight:600;color:var(--primaria-escura)}
+.kpis-auto{grid-template-columns:repeat(2,1fr)}
+@media(min-width:1180px){.kpis-auto{grid-template-columns:repeat(4,1fr)}}
+.kpis-auto .val{font-size:26px}
+.lista-exec{list-style:none;padding:0}
+.lista-exec li{display:flex;align-items:center;gap:var(--e2);padding:10px var(--e4);border-top:1px solid var(--linha);font-size:13.5px}
+.lista-exec li:first-child{border-top:0}
+.lista-exec .o{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lista-exec .q{color:var(--tinta-3);font-size:12.5px;white-space:nowrap}
+@media(max-width:600px){.lista-exec li{padding:10px var(--e3)}.lista-exec .o .dica{display:none}}
+.kpi.menor .val{font-size:20px;line-height:1.3}
+
+/* ---------- Visualização no celular (Publicação / Comentários / DM) ---------- */
+.previa-cel{display:grid;gap:var(--e2);justify-items:center}
+.tel{--ig:#fff;--ig-t:#0F172A;--ig-2:#64748B;--ig-l:#E5E7EB;position:relative;width:min(330px,100%);height:620px;border-radius:44px;background:#0B1220;padding:12px;display:grid;grid-template-rows:1fr auto;gap:0;box-shadow:0 0 0 1px var(--linha-forte)}
+.tel-notch{position:absolute;top:18px;left:50%;transform:translateX(-50%);width:92px;height:24px;border-radius:14px;background:#0B1220;z-index:2}
+.tel-tela{background:var(--ig);color:var(--ig-t);border-radius:32px 32px 0 0;overflow:auto;padding-top:46px;display:flex;flex-direction:column;font-size:13.5px;color-scheme:light}
+.tel-abas{display:grid;grid-template-columns:repeat(3,1fr);background:var(--ig);border-radius:0 0 32px 32px;border-top:1px solid var(--ig-l);padding:6px 10px 14px;gap:4px}
+.tel-abas button{border:0;background:none;padding:8px 4px;border-radius:10px;font:600 12.5px var(--fonte);color:var(--ig-2);cursor:pointer;transition:background var(--t),color var(--t)}
+.tel-abas button[aria-selected="true"]{background:#EEF2FF;color:#1D4ED8}
+.tel .avatar{width:30px;height:30px;font-size:11px;background:#F1F5F9;border-color:var(--ig-l);color:var(--ig-2)}
+.ig-topo{display:flex;align-items:center;gap:8px;padding:8px 12px}
+.ig-topo .pontos{margin-left:auto;color:var(--ig-2);font-size:11px;letter-spacing:1px}
+.ig-foto{position:relative;aspect-ratio:1;background:#E8EFFE;display:grid;place-items:center;flex:none}
+.ig-foto svg.i{width:34px;height:34px;color:#1D4ED8;opacity:.5}
+.ig-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ig-acoes{display:flex;gap:14px;padding:10px 12px 4px}
+.ig-acoes svg.i{width:22px;height:22px}
+.ig-texto{display:grid;gap:4px;padding:0 12px 12px}
+.ig-texto p{line-height:1.4}
+.ig-link{border:0;background:none;padding:0;text-align:left;color:var(--ig-2);cursor:pointer;font-size:13px}
+.ig-data{font-size:11px;color:var(--ig-2);text-transform:uppercase;letter-spacing:.03em}
+.tel-nota{font-size:12px;color:var(--ig-2);text-align:center;padding:10px 16px}
+.ig-cab-tela{text-align:center;font-weight:700;padding:6px 0 10px;border-bottom:1px solid var(--ig-l)}
+.ig-post-mini{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--ig-l);font-size:12.5px}
+.ig-post-mini .mini-post{width:36px;height:36px;flex:none}
+.ig-coment{display:flex;gap:10px;padding:12px}
+.ig-coment.resposta{padding-left:52px;padding-top:0}
+.ig-coment.resposta .avatar{width:24px;height:24px}
+.ig-coment p{line-height:1.4}
+.ig-coment .men{color:#1D4ED8}
+.ig-meta{font-size:11.5px;color:var(--ig-2)}
+.ig-chat-cab{display:flex;align-items:center;gap:8px;padding:6px 12px 10px;border-bottom:1px solid var(--ig-l)}
+.ig-chat-cab div{display:grid;line-height:1.2}
+.ig-chat-cab div span{font-size:11.5px;color:var(--ig-2)}
+.ig-chat-cab .voltar{display:grid;color:var(--ig-t)}
+.ig-chat{flex:1;display:grid;gap:8px;align-content:end;padding:12px}
+.ig-chat .bolha.dele{background:#EFEFEF;border-color:transparent;color:#0F172A}
+.ig-chat .bolha.minha{background:#3B5BDB;color:#fff}
+.ig-chat .bolha.ia{background:#0369A1;color:#fff}
+.ig-chat .bolha .botao-msg{background:#fff;color:#0F172A}
+.ig-sis{font-size:11.5px;color:var(--ig-2);text-align:center}
+.rapidas{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.rapidas span{padding:5px 12px;border-radius:999px;border:1px solid #3B5BDB;color:#3B5BDB;font-size:12.5px;font-weight:600}
+.ig-campo{margin:0 12px 12px;padding:9px 14px;border:1px solid var(--ig-l);border-radius:999px;color:var(--ig-2);font-size:13px}
 </style>
 </head>
 <body>
@@ -552,10 +688,33 @@ function toast(msg, tipo) {
   const t = h("div", { class: "toast" + (tipo === "erro" ? " erro" : "") }, msg);
   $("#toasts").append(t); setTimeout(() => t.remove(), 4200);
 }
-function avatar(c) {
-  return h("span", { class: "avatar" }, c?.avatar_url ? h("img", { src: c.avatar_url, alt: "", loading: "lazy", referrerpolicy: "no-referrer" }) : iniciais(c?.nome || c?.username));
+// Foto (ex.: a do perfil do Instagram) com volta para as iniciais se o link do Instagram expirar
+function fotoOuIniciais(url, nome) {
+  if (!url) return iniciais(nome);
+  const img = h("img", { src: url, alt: "", loading: "lazy", referrerpolicy: "no-referrer" });
+  img.addEventListener("error", () => img.replaceWith(iniciais(nome)), { once: true });
+  return img;
+}
+function avatar(c) { return h("span", { class: "avatar" }, fotoOuIniciais(c?.avatar_url, c?.nome || c?.username)); }
+const fmtRelativo = (d) => {
+  if (!d) return "—";
+  const s = (Date.now() - new Date(d)) / 1000;
+  if (s < 60) return "agora";
+  const rtf = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
+  for (const [lim, un, div] of [[3600, "minute", 60], [86400, "hour", 3600], [2592000, "day", 86400], [31536000, "month", 2592000], [Infinity, "year", 31536000]])
+    if (s < lim) return rtf.format(-Math.round(s / div), un);
+};
+// Capa de um post do Instagram (vídeo usa a miniatura)
+const capaPost = (p) => (p ? (p.tipo === "VIDEO" ? p.thumbnail_url : p.media_url) || p.thumbnail_url || null : null);
+function miniCapa(p, tam) {
+  const el = h("span", { class: "mini-post" + (tam ? " " + tam : ""), title: p?.legenda ? p.legenda.slice(0, 120) : "Post" }, icone(p?.tipo === "VIDEO" ? "video" : "imagem"));
+  const src = capaPost(p);
+  if (src) { const img = h("img", { src, alt: "", loading: "lazy", referrerpolicy: "no-referrer" }); img.addEventListener("error", () => img.remove(), { once: true }); el.append(img); }
+  return el;
 }
 const nomeContato = (c) => c?.nome || (c?.username ? "@" + c.username : "Contato sem nome");
+// Redes que viram "perfil" no seletor de contas (o Messenger é a mesma marca do Instagram)
+const PLAT_PERFIL = ["instagram", "tiktok"];
 const PLAT = { instagram: "Instagram", facebook: "Messenger", tiktok: "TikTok", whatsapp: "WhatsApp", telegram: "Telegram", sms: "SMS", email: "E-mail" };
 // Canais em que não existe janela de 24h para responder
 const SEM_JANELA = ["telegram", "sms", "email"];
@@ -612,12 +771,15 @@ function criarApiReal() {
     onAuth(cb) { sb.auth.onAuthStateChange((ev, s) => cb(ev, s)); },
     async workspaces() {
       const uid = (await sb.auth.getSession()).data.session?.user.id;
-      const [ws, mb] = await Promise.all([
+      const [ws, mb, pf] = await Promise.all([
         sb.from("workspaces").select("id,nome,limite_ia_mes,plano,avatar_url").order("nome"),
         sb.from("membros_workspace").select("workspace_id,fixado").eq("user_id", uid),
+        // Perfis de cada cliente (com a foto do Instagram) para o seletor de contas
+        sb.from("contas_conectadas").select("id,workspace_id,plataforma,nome,username,avatar_url,status").in("plataforma", PLAT_PERFIL).order("conectado_em"),
       ]);
       const fixadas = new Set(ok(mb).filter((m) => m.fixado).map((m) => m.workspace_id));
-      return ok(ws).map((w) => ({ ...w, fixado: fixadas.has(w.id) }));
+      const perfis = pf.error ? [] : pf.data;
+      return ok(ws).map((w) => ({ ...w, fixado: fixadas.has(w.id), perfis: perfis.filter((c) => c.workspace_id === w.id) }));
     },
     async fixar(ws, valor) { ok(await sb.rpc("fixar_workspace", { ws, valor })); },
     async conectarCanal(ws, canal, dados) { return fn("conectar-canal", { workspace_id: ws, canal, dados }); },
@@ -634,6 +796,9 @@ function criarApiReal() {
                 : ok(await sb.from("automacoes").insert(resto).select().single());
     },
     async removerAutomacao(id) { ok(await sb.from("automacoes").delete().eq("id", id)); },
+    async execucoes(ws, automacaoId) {
+      return ok(await sb.from("execucoes_automacao").select("resultado,origem,detalhe,criado_em").eq("workspace_id", ws).eq("automacao_id", automacaoId).order("criado_em", { ascending: false }).limit(500));
+    },
     async posts(ws, contaId) {
       let q = sb.from("posts_instagram").select("*").eq("workspace_id", ws).order("publicado_em", { ascending: false }).limit(300);
       if (contaId) q = q.eq("conta_id", contaId);
@@ -692,6 +857,15 @@ function criarApiDemo() {
     { id: "c3", workspace_id: "ws1", plataforma: "whatsapp", nome: "Studio Bella Pele", username: "+55 11 90000-0000", status: "ativa", ia_responde_tudo: true, persona_id: null, config: { numero: "+55 11 90000-0000" } },
     { id: "c4", workspace_id: "ws1", plataforma: "telegram", nome: "Bella Pele Atendimento", username: "bellapele_bot", status: "ativa", ia_responde_tudo: false, persona_id: null },
   ];
+  // Capa de exemplo desenhada em SVG (no painel real a imagem vem do Instagram)
+  const capaDemo = (leg, i) => {
+    const cores = [["#DBEAFE", "#1E40AF"], ["#FCE7F3", "#9D174D"], ["#DCFCE7", "#166534"], ["#FEF3C7", "#92400E"], ["#E0E7FF", "#3730A3"]][i % 5];
+    const pal = leg.replace(/\(exemplo\)/, "").split(/\s+/).slice(0, 6);
+    const l1 = pal.slice(0, 3).join(" "), l2 = pal.slice(3).join(" ");
+    const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="${cores[0]}"/><circle cx="330" cy="70" r="120" fill="${cores[1]}" opacity=".08"/><text x="32" y="300" font-family="Arial,sans-serif" font-weight="700" font-size="30" fill="${cores[1]}">${esc(l1)}</text><text x="32" y="340" font-family="Arial,sans-serif" font-size="24" fill="${cores[1]}" opacity=".8">${esc(l2)}</text></svg>`;
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  };
   // Posts de exemplo (no painel real vêm do Instagram conectado)
   const postsDemo = [
     ["REELS", "Antes e depois da limpeza de pele profunda. Comenta EU QUERO que te mando os horários de sábado! (exemplo)", 1, 412, 96],
@@ -705,7 +879,7 @@ function criarApiDemo() {
     ["IMAGE", "Conheça a Ana, nossa esteticista responsável. (exemplo)", 27, 267, 33],
   ].map(([tipo, legenda, dias, curtidas, comentarios_qtd], i) => ({
     id: "po" + i, workspace_id: "ws1", conta_id: "c1", external_id: "1790000000000" + i, tipo: tipo === "REELS" ? "VIDEO" : tipo, legenda,
-    media_url: null, thumbnail_url: null, permalink: "https://www.instagram.com/", curtidas, comentarios_qtd,
+    media_url: capaDemo(legenda, i), thumbnail_url: capaDemo(legenda, i), permalink: "https://www.instagram.com/", curtidas, comentarios_qtd,
     publicado_em: new Date(Date.now() - dias * 86400000).toISOString(), sincronizado_em: new Date().toISOString() }));
   const personas = [{ id: "p1", workspace_id: "ws1", nome: "Muse", padrao: true, ativa: true, usar_posts: true, modelo: "claude-opus-5-5", esforco: "low",
     instrucoes: "Você é a Muse, do Studio Bella Pele. Fale com carinho e leveza, como uma recepcionista experiente. Trate por você.",
@@ -720,7 +894,13 @@ function criarApiDemo() {
     { id: "a2", workspace_id: "ws1", conta_id: "c1", nome: "Palavra AGENDA → link do WhatsApp", ativa: true, gatilho: "dm_palavra", prioridade: 50, execucoes: 87,
       filtros: { modo: "contem", palavras: ["agenda", "agendar", "horário"] },
       acoes: [{ tipo: "dm", texto: "Perfeito! Escolha seu horário direto com a gente:", botoes: [{ titulo: "Agendar no WhatsApp", url: "https://wa.me/5511999999999" }] }, { tipo: "tag", tag: "quer-agendar" }] },
-  ];
+    { id: "a3", workspace_id: "ws1", conta_id: "c1", nome: "Comentou PACOTE no post da promoção", ativa: false, gatilho: "comentario", prioridade: 110, execucoes: 23,
+      filtros: { modo: "contem", palavras: ["pacote"], posts: ["17900000000002"], intervalo_horas: 24 },
+      acoes: [{ tipo: "resposta_publica", textos: ["Te mandei os detalhes no direct!"] },
+              { tipo: "dm", texto: "Oi {{primeiro_nome}}! O pacote com 3 limpezas sai por R$ 480 até o fim do mês. Quer garantir o seu?", botoes: [{ titulo: "Quero o pacote", url: "https://wa.me/5511999999999" }] }] },
+    { id: "a4", workspace_id: "ws1", conta_id: "c1", nome: "Reels antes e depois (rascunho)", ativa: false, gatilho: "comentario", prioridade: 120, execucoes: 0,
+      filtros: { modo: "contem", palavras: ["eu quero"], posts: ["17900000000000", "17900000000006"], intervalo_horas: 24 }, acoes: [] },
+  ].map((a, i) => ({ ...a, criado_em: new Date(agora - (30 - i) * 86400000).toISOString(), atualizado_em: new Date(agora - [7, 2, 12, 0.02][i] * 86400000).toISOString() }));
   const C = (n, u, mins, extra) => ({ id: id(), workspace_id: "ws1", nome: n, username: u, avatar_url: null, tags: [], telefone: null, email: null, opt_out: false, plataforma: "instagram",
     janela_ate: new Date(agora - mins * min + 24 * hora).toISOString(), ultima_interacao_em: new Date(agora - mins * min).toISOString(), campos: {}, criado_em: new Date(agora - mins * min).toISOString(), ...extra });
   const contatos = [
@@ -770,7 +950,12 @@ function criarApiDemo() {
         ...(testar ? { testes: { muse: t("chave da Anthropic aceita"), meta: t("app da Meta aceito"), tiktok: t("app do TikTok aceito") } } : {}) };
     },
     onAuth() {},
-    async workspaces() { await espera(); return [ws, ...outrasContas]; },
+    async workspaces() {
+      await espera();
+      const extras = { ws2: [["casaecia.moveis", "Casa & Cia"]], ws4: [["prismaconcursos.exemplo", "Prisma Concursos"], ["prisma.tiktok", "Prisma", "tiktok"]] };
+      return [ws, ...outrasContas].map((w) => Object.assign(w, { perfis: w.id === "ws1" ? contas.filter((c) => PLAT_PERFIL.includes(c.plataforma))
+        : (extras[w.id] || []).map(([u, n, pl], i) => ({ id: w.id + "-p" + i, workspace_id: w.id, plataforma: pl || "instagram", username: u, nome: n, avatar_url: null, status: "ativa" })) }));
+    },
     async criarWorkspace(nome) { const w = { id: id(), nome, plano: "free", limite_ia_mes: 5000, fixado: false }; outrasContas.push(w); return w; },
     async fixar(wid, valor) { [ws, ...outrasContas].find((w) => w.id === wid).fixado = valor; },
     async conectarCanal(_, canal, dados) {
@@ -820,6 +1005,12 @@ function criarApiDemo() {
     async automacoes() { await espera(); return automacoes; },
     async salvarAutomacao(a) { if (a.id) Object.assign(automacoes.find((x) => x.id === a.id), a); else automacoes.push({ ...a, id: id(), execucoes: 0 }); return a; },
     async removerAutomacao(aid) { automacoes.splice(automacoes.findIndex((a) => a.id === aid), 1); },
+    async execucoes(_, aid) {
+      await espera();
+      const a = automacoes.find((x) => x.id === aid); const n = Math.min(a?.execucoes || 0, 40);
+      return Array.from({ length: n }, (_, i) => ({ resultado: i % 7 === 3 ? "ignorado" : "ok", origem: a.gatilho === "comentario" ? "comentario" : "dm",
+        detalhe: i % 7 === 3 ? "mesma pessoa nas últimas 24h" : "", criado_em: new Date(agora - (i * 37 + 4) * min).toISOString() }));
+    },
     async posts(_, contaId) { await espera(); return postsDemo.filter((x) => !contaId || x.conta_id === contaId); },
     async sincronizarPosts() { await espera(); postsDemo.forEach((x) => (x.sincronizado_em = new Date().toISOString())); return { resultado: [{ conta: "studiobellapele", posts: postsDemo.length }] }; },
     async personas() { await espera(); return personas; },
@@ -1087,22 +1278,43 @@ function renderApp() {
    Seletor de contas (cada conta = um cliente/workspace)
    ===================================================================== */
 function avatarWs(w) {
-  return h("span", { class: "av-ws", "aria-hidden": "true" }, w?.avatar_url ? h("img", { src: w.avatar_url, alt: "", loading: "lazy", referrerpolicy: "no-referrer" }) : iniciais(w?.nome));
+  return h("span", { class: "av-ws", "aria-hidden": "true" }, fotoOuIniciais(w?.avatar_url, w?.nome));
+}
+// Foto do perfil (logo do Instagram do cliente) com o ícone da rede no canto
+function avatarPerfil(c) {
+  return h("span", { class: "av-perfil", "aria-hidden": "true" }, h("span", { class: "av-ws" }, fotoOuIniciais(c?.avatar_url, c?.nome || c?.username)), h("span", { class: "rede " + c?.plataforma }, icone(c?.plataforma)));
 }
 const seloPlano = (w) => h("span", { class: "plano" + (w?.plano === "pro" ? " pro" : "") }, (w?.plano || "free").toUpperCase());
 
-async function trocarConta(w) {
-  if (w.id === estado.ws.id) return;
+// Perfis (Instagram/TikTok) do cliente aberto. O perfil escolhido filtra Automações, Posts e Inbox.
+const perfisDoWs = () => estado.contas.filter((c) => PLAT_PERFIL.includes(c.plataforma));
+function perfilAtivo() {
+  const perfis = perfisDoWs();
+  const salvo = localStorage.getItem("samps-perfil-" + estado.ws?.id);
+  if (salvo === "todos") return null;
+  return perfis.find((c) => c.id === salvo) || (perfis.length === 1 ? perfis[0] : null);
+}
+function escolherPerfil(id) { localStorage.setItem("samps-perfil-" + estado.ws.id, id || "todos"); }
+
+async function trocarConta(w, perfilId) {
+  if (w.id === estado.ws.id) { if (perfilId !== undefined) { escolherPerfil(perfilId); renderApp(); } return; }
   estado.ws = w; localStorage.setItem("samps-ws", w.id);
+  if (perfilId !== undefined) escolherPerfil(perfilId);
+  // Um item aberto (ex.: uma automação) é do cliente anterior: volta para a lista
+  if (location.hash.includes("?")) history.replaceState(null, "", "#" + estado.tela);
   try { await recarregarBase(); renderApp(); toast("Agora você está em " + w.nome + "."); }
   catch (e) { renderErroGeral(e); }
 }
 
 function seletorContas() {
   const caixa = h("div", { class: "seletor" });
-  const botao = h("button", { class: "conta-atual", type: "button", "aria-haspopup": "listbox", "aria-expanded": "false", title: "Trocar de conta: " + estado.ws.nome,
+  const perfil = perfilAtivo();
+  const botao = h("button", { class: "conta-atual", type: "button", "aria-haspopup": "listbox", "aria-expanded": "false",
+    title: "Trocar de conta: " + estado.ws.nome + (perfil ? " · @" + (perfil.username || perfil.nome) : ""),
     onclick: () => (caixa.querySelector(".pop-contas") ? fechar() : abrir()) },
-    avatarWs(estado.ws), h("span", { class: "nome" }, estado.ws.nome), seloPlano(estado.ws), icone("trocar"));
+    perfil ? avatarPerfil(perfil) : avatarWs(estado.ws),
+    h("span", { class: "nome" }, perfil ? h("span", { class: "n1" }, perfil.nome || perfil.username) : estado.ws.nome, perfil ? h("span", { class: "n2" }, estado.ws.nome) : null),
+    perfil ? null : seloPlano(estado.ws), icone("trocar"));
   caixa.append(botao);
 
   let foco = -1, itens = [];
@@ -1112,21 +1324,41 @@ function seletorContas() {
     document.removeEventListener("mousedown", foraClique);
   }
   function abrir() {
-    const busca = h("input", { class: "input", type: "search", placeholder: "Buscar contas", "aria-label": "Buscar contas", autocomplete: "off" });
-    const lista = h("ul", { role: "listbox", "aria-label": "Contas" });
+    const busca = h("input", { class: "input", type: "search", placeholder: "Buscar cliente ou @perfil", "aria-label": "Buscar contas", autocomplete: "off" });
+    const lista = h("ul", { role: "listbox", "aria-label": "Contas e perfis" });
     const pintar = () => {
-      const t = busca.value.trim().toLowerCase();
-      const l = estado.workspaces.filter((w) => w.nome.toLowerCase().includes(t))
-        .sort((a, b) => (b.fixado - a.fixado) || a.nome.localeCompare(b.nome, "pt-BR"));
-      foco = -1;
-      itens = l.map((w) => h("li", { class: "opc-conta", role: "option", "aria-selected": w.id === estado.ws.id ? "true" : "false", onclick: () => { fechar(); trocarConta(w); } },
-        avatarWs(w), h("span", { class: "nome" }, w.nome), seloPlano(w),
-        h("button", { class: "fixar", type: "button", "aria-pressed": w.fixado ? "true" : "false", "aria-label": (w.fixado ? "Desafixar " : "Fixar ") + w.nome, title: w.fixado ? "Desafixar" : "Fixar no topo",
-          onclick: async (e) => {
-            e.stopPropagation(); const antes = w.fixado; w.fixado = !antes; pintar();
-            try { await API.fixar(w.id, w.fixado); } catch (er) { w.fixado = antes; pintar(); toast(er.message, "erro"); }
-          } }, icone("fixar"))));
-      lista.replaceChildren(...(itens.length ? itens : [h("li", { class: "dica", style: "padding:12px 8px" }, "Nenhuma conta com esse nome.")]));
+      const t = busca.value.trim().toLowerCase().replace(/^@/, "");
+      const atual = perfilAtivo();
+      foco = -1; itens = [];
+      const linhas = [];
+      const ordenadas = estado.workspaces.slice().sort((a, b) => (b.fixado - a.fixado) || a.nome.localeCompare(b.nome, "pt-BR"));
+      for (const w of ordenadas) {
+        // No cliente aberto usa a lista fresca de canais; nos outros, a que veio com as contas
+        const perfis = (w.id === estado.ws.id ? perfisDoWs() : w.perfis || []);
+        const bate = (c) => [c.username, c.nome].some((x) => (x || "").toLowerCase().includes(t));
+        const wBate = !t || w.nome.toLowerCase().includes(t);
+        const pVis = wBate ? perfis : perfis.filter(bate);
+        if (!wBate && !pVis.length) continue;
+        const ehAtual = w.id === estado.ws.id;
+        const liW = h("li", { class: "opc-conta", role: "option", "aria-selected": ehAtual && !atual ? "true" : "false",
+          onclick: () => { fechar(); trocarConta(w, perfis.length > 1 ? null : undefined); } },
+          avatarWs(w), h("span", { class: "nome" }, w.nome, perfis.length > 1 ? h("span", { class: "sub" }, `${perfis.length} perfis · ver todos`) : null), seloPlano(w),
+          h("button", { class: "fixar", type: "button", "aria-pressed": w.fixado ? "true" : "false", "aria-label": (w.fixado ? "Desafixar " : "Fixar ") + w.nome, title: w.fixado ? "Desafixar" : "Fixar no topo",
+            onclick: async (e) => {
+              e.stopPropagation(); const antes = w.fixado; w.fixado = !antes; pintar();
+              try { await API.fixar(w.id, w.fixado); } catch (er) { w.fixado = antes; pintar(); toast(er.message, "erro"); }
+            } }, icone("fixar")));
+        linhas.push(liW); itens.push(liW);
+        for (const c of pVis) {
+          const sel = ehAtual && atual?.id === c.id;
+          const li = h("li", { class: "opc-perfil", role: "option", "aria-selected": sel ? "true" : "false", title: `${PLAT[c.plataforma]} de ${w.nome}`,
+            onclick: () => { fechar(); trocarConta(w, c.id); } },
+            avatarPerfil(c), h("span", { class: "nome" }, c.nome || c.username, h("span", { class: "sub" }, c.username ? "@" + c.username : PLAT[c.plataforma])),
+            c.status && c.status !== "ativa" ? h("span", { class: "selo alerta" }, "reconectar") : sel ? icone("check") : null);
+          linhas.push(li); itens.push(li);
+        }
+      }
+      lista.replaceChildren(...(linhas.length ? linhas : [h("li", { class: "dica", style: "padding:12px 8px" }, "Nenhuma conta ou perfil com esse nome.")]));
     };
     busca.addEventListener("input", pintar);
     busca.addEventListener("keydown", (e) => {
@@ -1140,7 +1372,9 @@ function seletorContas() {
     });
     const pop = h("div", { class: "pop-contas" },
       h("div", { class: "busca" }, icone("busca"), busca), lista,
-      h("div", { class: "pe" }, h("button", { class: "btn", type: "button", onclick: () => { fechar(); modalNovaConta(); } }, icone("mais"), "Nova conta")));
+      h("div", { class: "pe" },
+        h("button", { class: "btn", type: "button", onclick: () => { fechar(); location.hash = "contas"; } }, icone("instagram"), "Conectar perfil"),
+        h("button", { class: "btn", type: "button", onclick: () => { fechar(); modalNovaConta(); } }, icone("mais"), "Nova conta")));
     caixa.append(pop); botao.setAttribute("aria-expanded", "true"); pintar();
     setTimeout(() => document.addEventListener("mousedown", foraClique), 0);
     busca.focus();
@@ -1388,7 +1622,10 @@ async function telaInbox(el) {
   pintarFiltros();
   lista.replaceChildren(...Array.from({ length: 5 }, () => h("div", { class: "esqueleto", style: "height:64px;margin:8px 16px" })));
   chat.replaceChildren(h("div", { class: "vazio", style: "margin:auto" }, icone("balao"), h("h3", {}, "Escolha uma conversa"), h("p", {}, "As respostas da IA aparecem em azul, as automações e a equipe em laranja.")));
-  try { ui.conversas = await API.conversas(estado.ws.id); } catch (e) { return falhou(el, e, () => telaInbox(el)); }
+  // Com um perfil escolhido no seletor, mostra só as conversas dele (o Messenger da mesma Página continua aparecendo)
+  const perfilInbox = perfilAtivo();
+  const doPerfil = (l) => (perfilInbox ? l.filter((v) => !v.conta_id || v.conta_id === perfilInbox.id || v.conta?.plataforma !== perfilInbox.plataforma) : l);
+  try { ui.conversas = doPerfil(await API.conversas(estado.ws.id)); } catch (e) { return falhou(el, e, () => telaInbox(el)); }
   pintarLista();
 
   // Tempo real: nova mensagem atualiza lista e chat abertos
@@ -1397,7 +1634,7 @@ async function telaInbox(el) {
       const i = ui.msgs.findIndex((m) => m.id === p.new.id); if (i >= 0) ui.msgs[i] = p.new; else ui.msgs.push(p.new); pintarChat();
     }
     if (tabela === "conversas" || tabela === "mensagens") {
-      try { ui.conversas = await API.conversas(estado.ws.id); if (ui.atual) ui.atual = ui.conversas.find((v) => v.id === ui.atual.id) || ui.atual; pintarLista(); } catch (_) {}
+      try { ui.conversas = doPerfil(await API.conversas(estado.ws.id)); if (ui.atual) ui.atual = ui.conversas.find((v) => v.id === ui.atual.id) || ui.atual; pintarLista(); } catch (_) {}
     }
   });
 }
@@ -1420,40 +1657,266 @@ const MODELOS_AUTO = [
     acoes: [{ tipo: "resposta_publica", textos: ["Te respondi no direct!"] }, { tipo: "ativar_ia" }] },
 ];
 
+/* ---------- Lista de automações (estilo ManyChat) ---------- */
+// Situação mostrada no selo: Ao vivo (ligada e com ações), Parado (desligada depois de já ter rodado) ou Rascunho.
+function situacaoAuto(a) {
+  if (a.ativa && a.acoes?.length) return ["ao_vivo", "Ao vivo"];
+  if (!a.ativa && (a.execucoes || 0) > 0) return ["parado", "Parado"];
+  return ["rascunho", "Rascunho"];
+}
+const seloSituacao = (a) => { const [k, t] = situacaoAuto(a); return h("span", { class: "situacao " + k }, k === "ao_vivo" ? h("span", { class: "pulso", "aria-hidden": "true" }) : null, t); };
+const TEXTO_GATILHO = { comentario: "Comentou em", dm_palavra: "Mandou no direct", dm_qualquer: "Mandou qualquer mensagem no direct", story_resposta: "Respondeu um story", mencao_story: "Mencionou a conta num story" };
+
+// Linha "O usuário comenta em [capa] post…" com as capas dos posts escolhidos
+function linhaGatilho(a, posts) {
+  const conta = estado.contas.find((c) => c.id === a.conta_id);
+  const partes = [icone(conta?.plataforma || "instagram"), h("span", {}, TEXTO_GATILHO[a.gatilho] || GATILHOS[a.gatilho]?.[0] || a.gatilho)];
+  if (a.gatilho === "comentario") {
+    const ids = a.filtros?.posts || [];
+    if (ids.length) {
+      ids.slice(0, 3).forEach((idp) => partes.push(miniCapa(posts.find((p) => p.external_id === idp), "peq")));
+      partes.push(h("span", {}, ids.length > 3 ? `+${ids.length - 3} posts` : ids.length === 1 ? "um post específico" : `${ids.length} posts`));
+    } else partes.push(h("span", {}, "qualquer post ou reel"));
+  }
+  const pal = a.filtros?.palavras || [];
+  if (["comentario", "dm_palavra"].includes(a.gatilho) && a.filtros?.modo !== "qualquer" && pal.length) partes.push(h("span", { class: "pal" }, "com “" + pal.slice(0, 3).join("”, “") + "”" + (pal.length > 3 ? "…" : "")));
+  if (conta && conta.id !== perfilAtivo()?.id) partes.push(h("span", { class: "dica" }, "· " + (conta.username ? "@" + conta.username : conta.nome)));
+  return h("div", { class: "linha-gatilho" }, partes);
+}
+
 async function telaAutomacoes(el) {
+  const idDetalhe = paramsDaUrl().get("id");
+  if (idDetalhe) return telaDetalheAutomacao(el, idDetalhe);
   carregando(el);
-  let lista;
-  try { lista = await API.automacoes(estado.ws.id); } catch (e) { return falhou(el, e, () => telaAutomacoes(el)); }
-  const pintar = () => el.replaceChildren(h("div", { class: "conteudo" },
+  let todas, posts = [];
+  try { [todas, posts] = await Promise.all([API.automacoes(estado.ws.id), API.posts(estado.ws.id, null).catch(() => [])]); }
+  catch (e) { return falhou(el, e, () => telaAutomacoes(el)); }
+  const perfil = perfilAtivo();
+  const ui = { busca: "", situacao: "" };
+  const visiveis = () => todas.filter((a) => !perfil || !a.conta_id || a.conta_id === perfil.id);
+  const corpoLista = h("div", { class: "tab-auto", role: "table", "aria-label": "Automações" });
+  const contador = h("span", { class: "dica" });
+  const novaBase = () => ({ nome: "", ativa: true, conta_id: perfil?.id || null, gatilho: "comentario", filtros: { modo: "qualquer", palavras: [], posts: [], intervalo_horas: 24 }, acoes: [], prioridade: 100 });
+
+  function pintarLista() {
+    const lista = visiveis();
+    const t = ui.busca.trim().toLowerCase();
+    const filtradas = lista.filter((a) => (!t || a.nome.toLowerCase().includes(t)) && (!ui.situacao || situacaoAuto(a)[0] === ui.situacao));
+    const aoVivo = lista.filter((a) => situacaoAuto(a)[0] === "ao_vivo").length;
+    contador.textContent = `${fmtNum(lista.length)} ${lista.length === 1 ? "automação" : "automações"} · ${fmtNum(aoVivo)} ao vivo`;
+    if (!lista.length) return corpoLista.replaceChildren(h("div", { class: "painel vazio" }, icone("raio"), h("h3", {}, "Nenhuma automação ainda"), h("p", {}, "Comece por um modelo abaixo. Em 1 minuto todo comentário já vira conversa no direct.")));
+    const cab = h("div", { class: "lin-auto cab", role: "row" }, h("span", { role: "columnheader" }, "Nome"), h("span", { role: "columnheader" }, "Execuções"), h("span", { role: "columnheader" }, "Modificado"), h("span", { role: "columnheader", class: "sr" }, "Ações"));
+    const linhas = filtradas.map((a) => {
+      const idx = todas.indexOf(a);
+      const parar = (e) => e.stopPropagation();
+      return h("div", { class: "lin-auto", role: "row", onclick: () => (location.hash = "automacoes?id=" + a.id) },
+        h("div", { class: "nome-auto", role: "cell" }, seloSituacao(a),
+          h("div", { style: "min-width:0" }, h("a", { class: "tit", href: "#automacoes?id=" + a.id, onclick: parar }, a.nome), linhaGatilho(a, posts))),
+        h("span", { class: "num", role: "cell", "data-rot": "Execuções" }, fmtNum(a.execucoes)),
+        h("span", { class: "quando", role: "cell", "data-rot": "Modificado", title: fmtDataHora(a.atualizado_em || a.criado_em) }, fmtRelativo(a.atualizado_em || a.criado_em)),
+        h("div", { class: "acoes-lin", role: "cell", onclick: parar },
+          h("label", { class: "chave", title: a.ativa ? "Ligada: clique para pausar" : "Pausada: clique para ligar" }, h("input", { type: "checkbox", checked: a.ativa, "aria-label": (a.ativa ? "Pausar " : "Ligar ") + a.nome, onchange: async (e) => {
+            try { await API.salvarAutomacao({ ...a, ativa: e.target.checked }); a.ativa = e.target.checked; toast(a.ativa ? "Automação ao vivo." : "Automação pausada."); pintarLista(); } catch (er) { e.target.checked = !e.target.checked; toast(er.message, "erro"); }
+          } }), h("span", { class: "trilho" })),
+          h("button", { class: "btn peq icone fantasma", "aria-label": "Subir prioridade", title: "Subir prioridade", disabled: idx === 0, onclick: () => trocarPrioridade(idx, -1) }, icone("cima")),
+          h("button", { class: "btn peq icone fantasma", "aria-label": "Descer prioridade", title: "Descer prioridade", disabled: idx === todas.length - 1, onclick: () => trocarPrioridade(idx, 1) }, icone("baixo")),
+          h("button", { class: "btn peq", onclick: () => editorAutomacao(structuredClone(a), salvo) }, "Editar")));
+    });
+    corpoLista.replaceChildren(cab, ...(linhas.length ? linhas : [h("p", { class: "dica", style: "padding:var(--e4);text-align:center" }, "Nenhuma automação com esse filtro.")]));
+  }
+
+  const busca = h("input", { class: "input", type: "search", placeholder: "Buscar automação", "aria-label": "Buscar automação", oninput: (e) => { ui.busca = e.target.value; pintarLista(); } });
+  const filtro = h("select", { class: "input", "aria-label": "Filtrar por situação", onchange: (e) => { ui.situacao = e.target.value; pintarLista(); } },
+    [["", "Todas as situações"], ["ao_vivo", "Ao vivo"], ["parado", "Parado"], ["rascunho", "Rascunho"]].map(([v, t]) => h("option", { value: v }, t)));
+  const modelos = h("details", { class: "bloco-modelos", open: visiveis().length === 0 },
+    h("summary", {}, "Começar de um modelo"),
+    h("div", { class: "modelos" }, MODELOS_AUTO.map((m) => h("button", { class: "modelo", type: "button", onclick: () => editorAutomacao({ ...structuredClone(m), nome: m.nome, ativa: true, conta_id: perfil?.id || null, prioridade: 100 }, salvo) },
+      h("strong", {}, m.nome), h("span", {}, m.desc)))));
+  el.replaceChildren(h("div", { class: "conteudo" },
     h("div", { class: "cab-tela" },
-      h("p", { class: "dica", style: "font-size:14px;flex:1 1 280px" }, "Sem limite de automações. A primeira que combinar com o evento, na ordem da lista, é executada."),
-      h("button", { class: "btn primario", onclick: () => editorAutomacao(null, salvo) }, icone("mais"), "Nova automação")),
-    h("h2", { class: "sr" }, "Começar de um modelo"),
-    h("div", { class: "modelos" }, MODELOS_AUTO.map((m) => h("button", { class: "modelo", type: "button", onclick: () => editorAutomacao({ ...structuredClone(m), nome: m.nome, ativa: true, conta_id: null, prioridade: 100 }, salvo) },
-      h("strong", {}, m.nome), h("span", {}, m.desc)))),
-    lista.length ? h("div", { class: "lista-auto" }, lista.map((a, idx) => h("article", { class: "item-auto" },
-      h("span", { class: "ic" }, icone(a.gatilho === "comentario" ? "balao" : "raio")),
-      h("div", { style: "min-width:0" }, h("h3", {}, a.nome),
-        h("div", { class: "resumo" }, h("span", { class: "selo" }, GATILHOS[a.gatilho][0]),
-          a.filtros?.palavras?.length && a.filtros.modo !== "qualquer" ? h("span", { class: "selo" }, `“${a.filtros.palavras.slice(0, 3).join("”, “")}”`) : h("span", { class: "selo" }, "qualquer texto"),
-          h("span", {}, a.acoes.map((x) => ACOES[x.tipo]?.[0]).join(" → ")),
-          h("span", { class: "dica" }, `· ${fmtNum(a.execucoes)} execuções`))),
-      h("div", { style: "display:flex;gap:4px;align-items:center" },
-        h("label", { class: "chave", title: a.ativa ? "Ativa" : "Pausada" }, h("input", { type: "checkbox", checked: a.ativa, "aria-label": "Ativar " + a.nome, onchange: async (e) => {
-          try { await API.salvarAutomacao({ ...a, ativa: e.target.checked }); a.ativa = e.target.checked; toast(a.ativa ? "Automação ativada." : "Automação pausada."); } catch (er) { e.target.checked = !e.target.checked; toast(er.message, "erro"); }
-        } }), h("span", { class: "trilho" })),
-        h("button", { class: "btn peq icone fantasma", "aria-label": "Subir prioridade", disabled: idx === 0, onclick: () => trocarPrioridade(idx, -1) }, icone("cima")),
-        h("button", { class: "btn peq icone fantasma", "aria-label": "Descer prioridade", disabled: idx === lista.length - 1, onclick: () => trocarPrioridade(idx, 1) }, icone("baixo")),
-        h("button", { class: "btn peq", onclick: () => editorAutomacao(structuredClone(a), salvo) }, "Editar"))))) :
-      h("div", { class: "painel vazio" }, icone("raio"), h("h3", {}, "Nenhuma automação ainda"), h("p", {}, "Comece por um modelo acima. Em 1 minuto todo comentário já vira conversa no direct."))));
+      h("div", { style: "flex:1 1 280px;display:grid;gap:2px" }, h("h2", { class: "tit-secao" }, "Minhas automações"),
+        h("p", { class: "dica" }, perfil ? `Mostrando as automações de @${perfil.username || perfil.nome} e as que valem para todos os perfis.` : "A primeira que combinar com o evento, na ordem da lista, é executada.")),
+      h("button", { class: "btn primario", onclick: () => editorAutomacao(novaBase(), salvo) }, icone("mais"), "Nova automação")),
+    h("div", { class: "barra-auto" }, h("div", { class: "busca-auto" }, icone("busca"), busca), filtro, contador),
+    corpoLista, modelos));
+  pintarLista();
+
   async function trocarPrioridade(i, d) {
-    const a = lista[i], b = lista[i + d];
+    const a = todas[i], b = todas[i + d];
     const pa = (i + d) * 10, pb = i * 10;
-    try { await Promise.all([API.salvarAutomacao({ ...a, prioridade: pa }), API.salvarAutomacao({ ...b, prioridade: pb })]); a.prioridade = pa; b.prioridade = pb; [lista[i], lista[i + d]] = [b, a]; pintar(); }
+    try { await Promise.all([API.salvarAutomacao({ ...a, prioridade: pa }), API.salvarAutomacao({ ...b, prioridade: pb })]); a.prioridade = pa; b.prioridade = pb; [todas[i], todas[i + d]] = [b, a]; pintarLista(); }
     catch (e) { toast(e.message, "erro"); }
   }
-  async function salvo() { lista = await API.automacoes(estado.ws.id); pintar(); }
+  async function salvo() { todas = await API.automacoes(estado.ws.id); pintarLista(); }
+}
+
+/* ---------- Detalhe da automação: resumo + Insights + Visualização no celular ---------- */
+async function telaDetalheAutomacao(el, id) {
+  carregando(el);
+  let a;
+  try { a = (await API.automacoes(estado.ws.id)).find((x) => x.id === id); } catch (e) { return falhou(el, e, () => telaDetalheAutomacao(el, id)); }
+  if (!a) {
+    return el.replaceChildren(h("div", { class: "conteudo" }, h("div", { class: "painel vazio" }, icone("raio"), h("h3", {}, "Automação não encontrada"),
+      h("p", {}, "Ela pode ter sido excluída."), h("a", { class: "btn", href: "#automacoes" }, icone("voltar"), "Voltar para automações"))));
+  }
+  const [rPosts, rExec] = await Promise.allSettled([API.posts(estado.ws.id, a.conta_id || null), API.execucoes(estado.ws.id, a.id)]);
+  const posts = rPosts.status === "fulfilled" ? rPosts.value : [];
+  const exec = rExec.status === "fulfilled" ? rExec.value : null;
+  const conta = estado.contas.find((c) => c.id === a.conta_id) || perfilAtivo() || estado.contas.find((c) => c.plataforma === "instagram") || null;
+  const recarregar = () => telaDetalheAutomacao(el, id);
+
+  const btnLigar = h("button", { class: "btn" + (a.ativa ? "" : " primario"), type: "button", onclick: async () => {
+    btnLigar.disabled = true;
+    try { await API.salvarAutomacao({ ...a, ativa: !a.ativa }); toast(a.ativa ? "Automação interrompida." : "Automação ao vivo."); recarregar(); }
+    catch (e) { toast(e.message, "erro"); btnLigar.disabled = false; }
+  } }, a.ativa ? "Interromper" : "Colocar ao vivo");
+
+  const area = h("div", { class: "det-area" });
+  let aba = "insights";
+  const abas = h("div", { class: "seg", role: "tablist", "aria-label": "Ver" });
+  function pintarAba() {
+    abas.replaceChildren(...[["insights", "Insights"], ["previa", "Visualização"]].map(([k, t]) =>
+      h("button", { type: "button", role: "tab", "aria-selected": String(aba === k), "aria-pressed": String(aba === k), onclick: () => { aba = k; pintarAba(); } }, t)));
+    area.replaceChildren(aba === "insights" ? insightsAuto(a, exec) : celularAuto(a, posts, conta));
+  }
+  pintarAba();
+
+  el.replaceChildren(h("div", { class: "conteudo" },
+    h("div", { class: "det-cab" },
+      h("a", { class: "btn fantasma icone", href: "#automacoes", "aria-label": "Voltar para automações", title: "Voltar" }, icone("voltar")),
+      h("h2", {}, a.nome), seloSituacao(a),
+      h("div", { class: "det-acoes" },
+        h("button", { class: "btn", type: "button", onclick: () => editorAutomacao(structuredClone(a), recarregar) }, "Editar"), btnLigar)),
+    h("div", { class: "det-auto" },
+      h("aside", { class: "fluxo", "aria-label": "Como a automação funciona" }, fluxoAuto(a, posts)),
+      h("section", { class: "det-dir" }, abas, area))));
+}
+
+// Coluna da esquerda: Quando → E esse comentário tem → Eles recebem
+function fluxoAuto(a, posts) {
+  const passo = (tit, ...filhos) => h("div", { class: "passo" }, h("div", { class: "passo-tit" }, tit), ...filhos);
+  const blocos = [];
+  const comentario = a.gatilho === "comentario";
+  if (comentario) {
+    const ids = a.filtros?.posts || [];
+    blocos.push(passo("Quando alguém faz um comentário",
+      h("p", { class: "passo-txt" }, ids.length ? (ids.length === 1 ? "Em uma publicação ou reel específico" : `Em ${ids.length} publicações escolhidas`) : "Em qualquer publicação ou reel"),
+      ids.length ? h("div", { class: "capas" }, ids.slice(0, 6).map((idp) => miniCapa(posts.find((p) => p.external_id === idp))), ids.length > 6 ? h("span", { class: "dica" }, `+${ids.length - 6}`) : null) : null));
+  } else blocos.push(passo("Quando", h("p", { class: "passo-txt" }, TEXTO_GATILHO[a.gatilho] || GATILHOS[a.gatilho]?.[1])));
+  if (["comentario", "dm_palavra"].includes(a.gatilho)) {
+    const pal = a.filtros?.palavras || [];
+    const temPal = a.filtros?.modo !== "qualquer" && pal.length;
+    blocos.push(passo(comentario ? "E esse comentário possui" : "E a mensagem possui",
+      h("p", { class: "passo-txt" }, temPal ? (a.filtros.modo === "exata" ? "Exatamente a palavra:" : "Uma palavra ou expressão:") : "Qualquer texto"),
+      temPal ? h("div", { class: "pal-lista" }, pal.map((p) => h("span", { class: "selo" }, p))) : null));
+  }
+  const ex = (t) => (t || "").replaceAll("{{primeiro_nome}}", "[primeiro nome]").replaceAll("{{nome}}", "[nome]").replaceAll("{{username}}", "[@usuário]");
+  for (const x of a.acoes || []) {
+    if (x.tipo === "resposta_publica") blocos.push(passo("Responde no post", h("p", { class: "passo-txt" }, (x.textos || []).length > 1 ? `Sorteia entre ${x.textos.length} respostas, como:` : ""), h("div", { class: "resp-pub" }, "“" + (x.textos?.[0] || "") + "”")));
+    if (x.tipo === "dm") blocos.push(passo("Eles receberão no direct",
+      h("div", { class: "msg-fluxo" }, h("p", {}, ex(x.texto)),
+        (x.botoes || []).filter((b) => b.titulo).map((b) => h("span", { class: "botao-fluxo" }, b.titulo)),
+        x.respostas_rapidas?.length ? h("div", { class: "pal-lista" }, x.respostas_rapidas.map((q) => h("span", { class: "selo" }, q))) : null)));
+    if (x.tipo === "aguardar_resposta") blocos.push(passo("Espera a pessoa responder", h("p", { class: "passo-txt" }, "As próximas etapas rodam quando ela responder no direct.")));
+    if (x.tipo === "ativar_ia") blocos.push(passo("A Muse assume a conversa", h("p", { class: "passo-txt" }, "Responde dúvidas 24h por dia, com o que você ensinou a ela.")));
+    if (x.tipo === "tag") blocos.push(passo("Recebe a etiqueta", h("span", { class: "selo" }, x.tag || "sem nome")));
+    if (x.tipo === "humano") blocos.push(passo("Passa para a equipe", h("p", { class: "passo-txt" }, "Robô e IA param, e a conversa aparece para a equipe na Inbox.")));
+  }
+  if (!(a.acoes || []).length) blocos.push(passo("Nada acontece ainda", h("p", { class: "passo-txt" }, "Clique em Editar e adicione o que a pessoa vai receber.")));
+  return blocos;
+}
+
+// Insights: só números que o banco registra de verdade (sem cliques inventados)
+function insightsAuto(a, exec) {
+  if (!exec) return h("div", { class: "erro-caixa" }, "Não foi possível carregar o histórico desta automação agora.");
+  const ok = exec.filter((x) => x.resultado === "ok").length, ign = exec.filter((x) => x.resultado !== "ok").length;
+  const ultima = exec[0]?.criado_em;
+  const kpi = (rot, val, sub, extra) => h("div", { class: "kpi" + (extra ? " " + extra : "") }, h("div", { class: "rot" }, rot), h("div", { class: "val" }, val), sub ? h("div", { class: "var" }, sub) : null);
+  const ROT_ORIGEM = { comentario: "Comentário", dm: "Direct", story: "Story", mencao: "Menção" };
+  return h("div", { class: "grade", style: "gap:var(--e3)" },
+    h("div", { class: "kpis kpis-auto" },
+      kpi("Execuções", fmtNum(a.execucoes), "desde que foi criada"),
+      kpi("Enviadas", fmtNum(ok), exec.length >= 500 ? "nas últimas 500" : "rodaram até o fim"),
+      kpi("Ignoradas", fmtNum(ign), "repetidas ou fora da regra"),
+      kpi("Última execução", ultima ? fmtRelativo(ultima) : "—", ultima ? fmtDataHora(ultima) : "ainda não rodou", "menor")),
+    h("div", { class: "aviso info" }, icone("alerta"), h("span", {}, "Cliques nos botões e CTR ainda não são medidos. O Instagram não informa esses cliques, então eles vão aparecer aqui quando os links passarem a ser rastreados.")),
+    h("section", { class: "painel" }, h("div", { class: "painel-cab" }, h("h3", { class: "tit-secao", style: "font-size:15px" }, "Últimas execuções")),
+      exec.length ? h("ul", { class: "lista-exec" }, exec.slice(0, 12).map((x) => h("li", {},
+        h("span", { class: "selo " + (x.resultado === "ok" ? "ok" : "alerta") }, x.resultado === "ok" ? "Enviada" : "Ignorada"),
+        h("span", { class: "o" }, ROT_ORIGEM[x.origem] || x.origem || "Evento", x.detalhe ? h("span", { class: "dica" }, " · " + x.detalhe) : null),
+        h("span", { class: "q", title: fmtDataHora(x.criado_em) }, fmtRelativo(x.criado_em))))) :
+        h("div", { class: "vazio", style: "padding:var(--e5) var(--e4)" }, icone("relogio"), h("h3", {}, "Ainda não rodou"),
+          h("p", {}, a.ativa ? "Assim que alguém interagir do jeito combinado, cada execução aparece aqui." : "Coloque ao vivo para começar a responder."))));
+}
+
+// Visualização no celular: Publicação / Comentários / DM
+function celularAuto(a, posts, conta) {
+  const user = conta?.username || (conta?.nome || "seu_perfil").toLowerCase().replace(/\s+/g, "");
+  const ids = a.filtros?.posts || [];
+  const post = posts.find((p) => p.external_id === ids[0]) || posts[0] || null;
+  const exemploPost = !ids.length;
+  const pal = a.filtros?.modo !== "qualquer" ? (a.filtros?.palavras || []) : [];
+  const comentarioEx = pal[0] || "Amei! Quero saber mais";
+  const pub = (a.acoes || []).find((x) => x.tipo === "resposta_publica");
+  let modo = a.gatilho === "comentario" ? "publicacao" : "dm";
+  const tela = h("div", { class: "tel-tela" });
+  const abas = h("div", { class: "tel-abas", role: "tablist", "aria-label": "Ver como fica" });
+  const perfilTopo = () => h("div", { class: "ig-topo" }, avatar(conta), h("strong", {}, user), h("span", { class: "pontos", "aria-hidden": "true" }, "•••"));
+  const capa = () => {
+    const box = h("div", { class: "ig-foto" }, icone(post?.tipo === "VIDEO" ? "video" : "imagem"));
+    const src = capaPost(post);
+    if (src) { const img = h("img", { src, alt: (post.legenda || "Post").slice(0, 80), loading: "lazy", referrerpolicy: "no-referrer" }); img.addEventListener("error", () => img.remove(), { once: true }); box.append(img); }
+    return box;
+  };
+  const legenda = (n) => { const l = post?.legenda || "Legenda do post"; return l.length > n ? l.slice(0, n).trimEnd() + "…" : l; };
+
+  function pintar() {
+    abas.replaceChildren(...[["publicacao", "Publicação"], ["comentarios", "Comentários"], ["dm", "DM"]].map(([k, t]) =>
+      h("button", { type: "button", role: "tab", "aria-selected": String(modo === k), onclick: () => { modo = k; pintar(); } }, t)));
+    if (modo === "publicacao") {
+      tela.replaceChildren(perfilTopo(), capa(),
+        h("div", { class: "ig-acoes", "aria-hidden": "true" }, icone("coracao"), icone("balao"), icone("enviar")),
+        h("div", { class: "ig-texto" },
+          post ? h("strong", { class: "ig-curt" }, `${fmtNum(post.curtidas)} curtidas`) : null,
+          h("p", {}, h("strong", {}, user + " "), legenda(140)),
+          post ? h("button", { class: "ig-link", type: "button", onclick: () => { modo = "comentarios"; pintar(); } }, `Ver todos os ${fmtNum(post.comentarios_qtd)} comentários`) : null,
+          h("span", { class: "ig-data" }, post?.publicado_em ? fmtRelativo(post.publicado_em) : "")),
+        exemploPost && a.gatilho === "comentario" ? h("p", { class: "tel-nota" }, post ? "Vale para qualquer post. Mostrando o mais recente." : "Os posts aparecem aqui depois de sincronizar em Posts.") : null);
+    } else if (modo === "comentarios") {
+      if (a.gatilho !== "comentario") return tela.replaceChildren(h("p", { class: "tel-nota", style: "margin:auto" }, "Esta automação começa no direct, não nos comentários."));
+      tela.replaceChildren(h("div", { class: "ig-cab-tela" }, "Comentários"),
+        h("div", { class: "ig-post-mini" }, miniCapa(post, "peq"), h("span", {}, h("strong", {}, user + " "), legenda(70))),
+        h("div", { class: "ig-coment" }, avatar({ nome: "Juliana Prado" }), h("div", {}, h("p", {}, h("strong", {}, "ju.prado "), comentarioEx), h("span", { class: "ig-meta" }, "agora · Responder"))),
+        pub?.textos?.[0] ? h("div", { class: "ig-coment resposta" }, avatar(conta), h("div", {}, h("p", {}, h("strong", {}, user + " "), h("span", { class: "men" }, "@ju.prado "), pub.textos[0]), h("span", { class: "ig-meta" }, "agora · resposta automática"))) :
+          h("p", { class: "tel-nota" }, "Sem resposta pública: a conversa segue só no direct."));
+    } else {
+      const itens = [h("div", { class: "ig-chat-cab" }, h("span", { class: "voltar", "aria-hidden": "true" }, icone("voltar")), avatar(conta), h("div", {}, h("strong", {}, conta?.nome || user), h("span", {}, user)))];
+      const corpo = h("div", { class: "ig-chat" });
+      if (a.gatilho === "comentario") corpo.append(h("div", { class: "ig-sis" }, `Resposta ao comentário “${comentarioEx}”`));
+      else corpo.append(h("div", { class: "bolha dele" }, a.gatilho === "dm_palavra" ? (pal[0] || "palavra-chave") : a.gatilho === "story_resposta" ? "Respondeu ao seu story" : a.gatilho === "mencao_story" ? "Mencionou você no story" : "Oi, tudo bem?"));
+      const r = (t) => (t || "").replaceAll("{{primeiro_nome}}", "Ju").replaceAll("{{nome}}", "Juliana Prado").replaceAll("{{username}}", "@ju.prado");
+      let algo = false;
+      for (const x of a.acoes || []) {
+        if (x.tipo === "dm" && x.texto) {
+          algo = true;
+          const b = h("div", { class: "bolha minha" }, r(x.texto));
+          (x.botoes || []).filter((bt) => bt.titulo).forEach((bt) => b.append(h("span", { class: "botao-msg" }, bt.titulo)));
+          corpo.append(b);
+          if (x.respostas_rapidas?.length) corpo.append(h("div", { class: "rapidas" }, x.respostas_rapidas.map((q) => h("span", {}, q))));
+        }
+        if (x.tipo === "aguardar_resposta") corpo.append(h("div", { class: "bolha dele" }, "Quero!"));
+        if (x.tipo === "ativar_ia") { algo = true; corpo.append(h("div", { class: "bolha minha ia" }, "Muse responde daqui em diante, 24h por dia.")); }
+        if (x.tipo === "humano") corpo.append(h("div", { class: "ig-sis" }, "A equipe assume a conversa"));
+      }
+      if (!algo) corpo.append(h("p", { class: "tel-nota" }, "Esta automação ainda não manda nada no direct."));
+      itens.push(corpo, h("div", { class: "ig-campo", "aria-hidden": "true" }, "Mensagem…"));
+      tela.replaceChildren(...itens);
+    }
+  }
   pintar();
+  return h("div", { class: "previa-cel" },
+    h("div", { class: "tel", "aria-label": "Como fica no celular" }, h("div", { class: "tel-notch", "aria-hidden": "true" }), tela, abas),
+    h("p", { class: "dica", style: "text-align:center" }, "Exemplo com uma pessoa fictícia (ju.prado). O texto é o que você configurou."));
 }
 
 function campoChips(valores, placeholder, rotulo) {
@@ -1762,7 +2225,8 @@ async function telaPosts(el) {
       h("p", {}, "Conecte o Instagram deste cliente para ver todos os posts aqui e a Muse conhecer o que foi publicado."),
       h("button", { class: "btn primario", onclick: (e) => conectarInstagram(e.currentTarget) }, icone("instagram"), "Conectar Instagram"))));
   }
-  let filtroConta = "", busca = "";
+  const perfil = perfilAtivo();
+  let filtroConta = perfil && contasIg.some((c) => c.id === perfil.id) ? perfil.id : "", busca = "";
   const grade = h("div", { class: "grade-posts", "aria-live": "polite" });
   const info = h("span", { class: "dica" });
   const btnAtualizar = h("button", { class: "btn primario", type: "button", onclick: atualizar }, icone("trocar"), "Atualizar posts");
@@ -1824,7 +2288,7 @@ async function telaPosts(el) {
       btnAtualizar),
     h("div", { class: "filtros-posts" },
       contasIg.length > 1 ? h("select", { class: "input", "aria-label": "Conta", onchange: (e) => { filtroConta = e.target.value; carregar(); } },
-        h("option", { value: "" }, "Todas as contas"), contasIg.map((c) => h("option", { value: c.id }, "@" + (c.username || c.nome)))) : null,
+        h("option", { value: "" }, "Todas as contas"), contasIg.map((c) => h("option", { value: c.id, selected: c.id === filtroConta ? true : false }, "@" + (c.username || c.nome)))) : null,
       h("input", { class: "input", type: "search", placeholder: "Buscar na legenda", "aria-label": "Buscar na legenda", oninput: (e) => { busca = e.target.value; pintar(); } }),
       info),
     grade));
