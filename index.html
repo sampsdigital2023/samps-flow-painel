@@ -791,7 +791,9 @@ function criarApiReal() {
     async removerConta(id) { ok(await sb.from("contas_conectadas").delete().eq("id", id)); },
     async automacoes(ws) { return ok(await sb.from("automacoes").select("*").eq("workspace_id", ws).order("prioridade").order("criado_em")); },
     async salvarAutomacao(a) {
-      const { id, execucoes, criado_em, atualizado_em, ...resto } = a;
+      // Manda só as colunas da tabela (os modelos trazem campos extras, como a descrição "desc")
+      const { id } = a;
+      const resto = Object.fromEntries(["workspace_id", "conta_id", "nome", "ativa", "gatilho", "filtros", "acoes", "prioridade"].filter((k) => k in a).map((k) => [k, a[k]]));
       return id ? ok(await sb.from("automacoes").update(resto).eq("id", id).select().single())
                 : ok(await sb.from("automacoes").insert(resto).select().single());
     },
