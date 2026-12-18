@@ -172,6 +172,17 @@ main:has(.inbox){padding-bottom:0}
 .topo .acoes{margin-left:auto;display:flex;gap:var(--e2);align-items:center}
 .conteudo{padding:var(--e4);max-width:1280px}
 .link-sutil{background:none;border:0;padding:4px 0;color:var(--primaria);font-size:14px;font-weight:500;font-family:inherit;cursor:pointer;justify-self:start;min-height:44px}.link-sutil:hover{text-decoration:underline}
+.social{display:grid;gap:var(--e2)}
+.btn-social{width:100%;justify-content:center;height:44px;gap:10px;font-weight:600}
+.btn-social .i{width:18px;height:18px}
+.btn-social:disabled{opacity:.55;cursor:not-allowed}
+.divisor-ou{display:flex;align-items:center;gap:var(--e2);color:var(--texto-2);font-size:13px}
+.divisor-ou::before,.divisor-ou::after{content:"";flex:1;height:1px;background:var(--linha)}
+.lista-acesso{display:grid;gap:var(--e2)}
+.lista-acesso .linha-acesso{display:flex;align-items:center;gap:var(--e3);padding:10px 12px;border:1px solid var(--linha);border-radius:var(--r-sm)}
+.lista-acesso .linha-acesso .i{width:20px;height:20px;flex:none}
+.lista-acesso .linha-acesso div{flex:1;min-width:0}
+.lista-acesso .linha-acesso small{display:block;color:var(--texto-2);font-size:12px;overflow:hidden;text-overflow:ellipsis}
 .aviso-demo{background:var(--ambar-claro);color:var(--ambar);font-size:13px;padding:8px 12px;border-radius:8px;margin:0}
 .status-integ{margin-bottom:var(--e4);padding:16px 20px}
 .status-integ summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;flex-wrap:wrap}
@@ -436,6 +447,8 @@ tr:last-child td{border-bottom:0}
 .modal form{width:min(400px,100%);display:grid;gap:var(--e3);background:var(--superficie);border-radius:var(--r);padding:var(--e4);animation:entra var(--t)}
 .modal h2{font:700 18px var(--fonte-titulo)}
 .modal .form-escolha{width:min(520px,100%)}
+.modal .form-acesso{width:min(480px,100%)}
+.lista-acesso .linha-acesso .btn{height:34px}
 .cta-app{display:flex;gap:var(--e3);align-items:center;flex-wrap:wrap;padding:var(--e3) var(--e4)}
 .cta-app img{border-radius:10px;flex:none}.cta-app .cta-texto{flex:1;min-width:180px}.cta-app .cta-texto p{margin:2px 0 0}
 .cta-app .cta-acoes{display:flex;gap:8px}
@@ -633,6 +646,10 @@ tr.linha-clicavel{cursor:pointer}tr.linha-clicavel:hover td,tr.linha-clicavel:fo
   <symbol id="i-camadas" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a2 2 0 0 1 2-2h11"/></symbol>
   <symbol id="i-coracao" viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/></symbol>
   <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
+  <symbol id="i-google" viewBox="0 0 24 24"><path stroke="none" fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path stroke="none" fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path stroke="none" fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path stroke="none" fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></symbol>
+  <symbol id="i-apple" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+  <symbol id="i-facebook-marca" viewBox="0 0 24 24"><path stroke="none" fill="#0866FF" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></symbol>
+  <symbol id="i-chave" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
   <symbol id="i-sair" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
   <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-2.93 1.41-1.41m11.32-11.32 1.41-1.41M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41"/></symbol>
   <symbol id="i-lua" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
@@ -788,6 +805,17 @@ function criarApiReal() {
     async sair() { await sb.auth.signOut(); },
     async recuperar(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
     async novaSenha(senha) { ok(await sb.auth.updateUser({ password: senha })); },
+    // Entrar com Google, Apple ou Facebook (Supabase Auth). A volta cai nesta mesma página.
+    async entrarCom(provedor) { ok(await sb.auth.signInWithOAuth({ provider: provedor, options: { redirectTo: location.origin + location.pathname } })); },
+    // Quais provedores estão ligados no Supabase (Authentication > Providers). Endpoint público.
+    async provedoresAtivos() {
+      const r = await fetch(`${CFG.supabaseUrl}/auth/v1/settings`, { headers: { apikey: CFG.supabaseAnonKey } });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return (await r.json()).external || {};
+    },
+    async identidades() { return ok(await sb.auth.getUserIdentities()).identities || []; },
+    async vincular(provedor) { ok(await sb.auth.linkIdentity({ provider: provedor, options: { redirectTo: location.origin + location.pathname } })); },
+    async desvincular(identidade) { ok(await sb.auth.unlinkIdentity(identidade)); },
     async status(testar) {
       const r = await fetch(`${CFG.supabaseUrl}/functions/v1/samps-flow-status${testar ? "?testar=1" : ""}`);
       if (!r.ok) throw new Error("O servidor não respondeu (HTTP " + r.status + ").");
@@ -874,6 +902,7 @@ function criarApiReal() {
 }
 
 /* ---------- Dados de demonstração ---------- */
+let demoIdentidades = [{ identity_id: "demo-email", provider: "email", identity_data: { email: "demo@sampsflow.com.br" } }];
 function criarApiDemo() {
   const agora = Date.now(), min = 60_000, hora = 3600_000;
   const id = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
@@ -974,6 +1003,11 @@ function criarApiDemo() {
     async cadastrar(email) { await espera(); try { sessionStorage.setItem("samps-demo-sessao", email); } catch (_) {} },
     async sair() { try { sessionStorage.removeItem("samps-demo-sessao"); } catch (_) {} renderLogin(); },
     async recuperar() { await espera(); }, async novaSenha() { await espera(); },
+    async entrarCom(provedor) { await espera(); try { sessionStorage.setItem("samps-demo-sessao", "demo+" + provedor + "@sampsflow.com.br"); } catch (_) {} },
+    async provedoresAtivos() { return { email: true, google: true, apple: true, facebook: true }; },
+    async identidades() { return demoIdentidades; },
+    async vincular(provedor) { await espera(); demoIdentidades.push({ identity_id: "demo-" + provedor, provider: provedor, identity_data: { email: "voce@" + provedor + ".com" } }); },
+    async desvincular(i) { await espera(); demoIdentidades = demoIdentidades.filter((x) => x.identity_id !== i.identity_id); },
     async status(testar) {
       await espera();
       const t = (detalhe) => ({ ok: true, detalhe: "Simulado: " + detalhe });
@@ -1168,10 +1202,43 @@ function aplicarTema(t) { document.documentElement.dataset.tema = t; localStorag
 /* =====================================================================
    Login e primeiro workspace
    ===================================================================== */
+// Provedores de login social mostrados na tela de entrada e em "Contas de acesso".
+const PROVEDORES = [
+  { id: "google", nome: "Google", icone: "google" },
+  { id: "apple", nome: "Apple", icone: "apple" },
+  { id: "facebook", nome: "Facebook", icone: "facebook-marca" },
+];
+const NOME_PROVEDOR = { email: "E-mail e senha", google: "Google", apple: "Apple", facebook: "Facebook" };
+const ICONE_PROVEDOR = { email: "email", google: "google", apple: "apple", facebook: "facebook-marca" };
+function msgErroOAuth(m) {
+  if (/provider is not enabled|unsupported provider/i.test(m)) return "Esse login ainda não foi ativado no Supabase. Entre com e-mail e senha por enquanto.";
+  if (/manual linking/i.test(m)) return "Para juntar contas, ative \"Allow manual linking\" no Supabase (Authentication > Sign In / Providers).";
+  if (/already.*(linked|exists|registered)/i.test(m)) return "Essa conta já está ligada a outro usuário do Samps Flow.";
+  return m;
+}
+// Erro que o Supabase devolve no endereço depois de um login social recusado.
+const ERRO_OAUTH_INICIAL = (() => {
+  const p = new URLSearchParams((location.hash.startsWith("#error") ? location.hash.slice(1) : "") || location.search.slice(1));
+  const d = p.get("error_description"); return d ? d.replace(/\+/g, " ") : "";
+})();
+
 function renderLogin() {
   // Três modos na mesma tela: entrar, criar conta e recuperar senha.
   let modo = "entrar";
   const erro = h("div", { class: "erro-caixa oculto", role: "alert" });
+  const mostrarErro = (m) => { erro.textContent = m; erro.classList.remove("oculto"); };
+  const botoesSociais = PROVEDORES.map((p) => h("button", { class: "btn btn-social", type: "button", "data-provedor": p.id, onclick: async (e) => {
+    const b = e.currentTarget; erro.classList.add("oculto"); b.disabled = true;
+    try {
+      await API.entrarCom(p.id);
+      if (DEMO && await API.sessao()) await carregarWorkspaces(); // no real, o navegador vai para o Google/Apple/Facebook
+    } catch (err) { mostrarErro(msgErroOAuth(err.message)); b.disabled = false; }
+  } }, icone(p.icone), "Continuar com " + p.nome));
+  const social = h("div", { class: "social" }, ...botoesSociais, h("div", { class: "divisor-ou" }, "ou com e-mail"));
+  // Desliga (sem esconder) o que ainda não foi ativado no Supabase, com a explicação no título.
+  API.provedoresAtivos?.().then((ext) => botoesSociais.forEach((b) => {
+    if (!ext[b.dataset.provedor]) { b.disabled = true; b.title = "Ainda não ativado no Supabase"; }
+  })).catch(() => {});
   const email = h("input", { class: "input", type: "email", required: true, autocomplete: "email", id: "email" });
   const senha = h("input", { class: "input", type: "password", required: true, minlength: 8, autocomplete: "current-password", id: "senha" });
   const campoSenha = h("label", { class: "campo", for: "senha" }, "Senha", senha);
@@ -1189,6 +1256,7 @@ function renderLogin() {
     campoSenha.classList.toggle("oculto", m === "recuperar"); senha.required = m !== "recuperar";
     senha.autocomplete = m === "cadastrar" ? "new-password" : "current-password";
     alternar.classList.toggle("oculto", m === "recuperar");
+    social.classList.toggle("oculto", m === "recuperar");
   }
   const form = h("form", { onsubmit: async (e) => {
     e.preventDefault(); erro.classList.add("oculto"); btn.disabled = true;
@@ -1205,13 +1273,14 @@ function renderLogin() {
     h("div", { class: "marca" }, logo(40)),
     h("div", {}, titulo, sub),
     DEMO ? h("p", { class: "aviso-demo" }, "Prévia com dados de exemplo: entre com qualquer e-mail e uma senha de 8 caracteres.") : null,
-    erro,
+    erro, social,
     h("label", { class: "campo", for: "email" }, "E-mail", email),
     campoSenha, esqueci,
     btn, alternar);
   $("#raiz").replaceChildren(h("div", { class: "login" },
     arteLogin(),
     h("section", { class: "login-form" }, form)));
+  if (ERRO_OAUTH_INICIAL) { mostrarErro(msgErroOAuth(ERRO_OAUTH_INICIAL)); history.replaceState(null, "", location.pathname); }
   email.focus();
 }
 // Lado azul da tela de entrada: conversa de exemplo que se monta sozinha, em loop.
@@ -1335,6 +1404,7 @@ function renderApp() {
       h("button", { class: "nav-item", type: "button", onclick: () => { localStorage.setItem("samps-lateral", recolhida ? "0" : "1"); renderApp(); } }, icone("menu"), h("span", {}, recolhida ? "Expandir" : "Recolher menu")),
       temaBtn,
       podeInstalar() ? h("button", { class: "nav-item", type: "button", onclick: instalarApp }, icone("baixar"), h("span", {}, "Instalar aplicativo")) : null,
+      h("button", { class: "nav-item", type: "button", onclick: modalContasAcesso }, icone("chave"), h("span", {}, "Contas de acesso")),
       h("button", { class: "nav-item", type: "button", onclick: () => API.sair() }, icone("sair"), h("span", {}, "Sair"))));
 
 
@@ -1454,6 +1524,45 @@ function seletorContas() {
     busca.focus();
   }
   return caixa;
+}
+
+// Junta Google, Apple e Facebook ao mesmo usuário do painel (Supabase linkIdentity),
+// para entrar por qualquer um deles e ver as mesmas contas de clientes.
+async function modalContasAcesso() {
+  const lista = h("div", { class: "lista-acesso" }, h("p", { class: "dica" }, "Carregando…"));
+  const erro = h("div", { class: "erro-caixa oculto", role: "alert" });
+  const fechar = () => { veu.remove(); document.removeEventListener("keydown", esc); };
+  const esc = (e) => { if (e.key === "Escape") fechar(); };
+  const veu = h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "tit-acesso", onmousedown: (e) => { if (e.target === veu) fechar(); } },
+    h("form", { class: "form-acesso", onsubmit: (e) => e.preventDefault() },
+      h("h2", { id: "tit-acesso" }, "Contas de acesso"),
+      h("p", { class: "dica" }, "Ligue seu Google, Apple ou Facebook a este usuário para entrar com qualquer um deles. As contas dos clientes continuam as mesmas."),
+      erro, lista,
+      h("div", { style: "display:flex;justify-content:flex-end" }, h("button", { class: "btn fantasma", type: "button", onclick: () => fechar() }, "Fechar"))));
+  document.addEventListener("keydown", esc);
+  document.body.append(veu);
+  async function carregar() {
+    erro.classList.add("oculto");
+    try {
+      const [ids, ext] = await Promise.all([API.identidades(), API.provedoresAtivos().catch(() => ({}))]);
+      const linhas = ids.map((i) => h("div", { class: "linha-acesso" }, icone(ICONE_PROVEDOR[i.provider] || "chave"),
+        h("div", {}, h("strong", {}, NOME_PROVEDOR[i.provider] || i.provider), h("small", {}, i.identity_data?.email || "Conectado")),
+        ids.length > 1 ? h("button", { class: "btn fantasma", type: "button", onclick: async (e) => {
+          e.currentTarget.disabled = true;
+          try { await API.desvincular(i); toast("Login com " + (NOME_PROVEDOR[i.provider] || i.provider) + " removido."); carregar(); }
+          catch (er) { erro.textContent = msgErroOAuth(er.message); erro.classList.remove("oculto"); e.currentTarget.disabled = false; }
+        } }, "Remover") : h("small", { class: "dica" }, "Principal")));
+      const faltam = PROVEDORES.filter((p) => !ids.some((i) => i.provider === p.id)).map((p) => h("div", { class: "linha-acesso" }, icone(p.icone),
+        h("div", {}, h("strong", {}, p.nome), h("small", {}, ext[p.id] ? "Não ligado" : "Ainda não ativado no Supabase")),
+        h("button", { class: "btn", type: "button", disabled: !ext[p.id], onclick: async (e) => {
+          e.currentTarget.disabled = true;
+          try { await API.vincular(p.id); if (DEMO) { toast(p.nome + " ligado (simulado)."); carregar(); } }
+          catch (er) { erro.textContent = msgErroOAuth(er.message); erro.classList.remove("oculto"); e.currentTarget.disabled = false; }
+        } }, "Ligar")));
+      lista.replaceChildren(...linhas, ...faltam);
+    } catch (er) { lista.replaceChildren(); erro.textContent = er.message; erro.classList.remove("oculto"); }
+  }
+  carregar();
 }
 
 function modalNovaConta() {
