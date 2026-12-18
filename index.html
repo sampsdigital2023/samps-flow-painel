@@ -195,6 +195,8 @@ main:has(.inbox){padding-bottom:0}
 .grade-posts{display:grid;gap:var(--e3);grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
 .post{background:var(--superficie);border:1px solid var(--linha);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
 .capa-post{position:relative;aspect-ratio:1/1;background:var(--primaria-clara, #E8EEFF);display:grid;place-items:center}
+.selo-auto-post{position:absolute;left:8px;bottom:8px;z-index:1;display:inline-flex;align-items:center;gap:4px;background:var(--primaria);color:#fff;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px}
+.selo-auto-post .i{width:12px;height:12px}
 .capa-post img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .capa-vazia svg{width:40px;height:40px;color:var(--primaria);opacity:.5}
 .tipo-post{position:absolute;left:8px;top:8px;display:inline-flex;gap:4px;align-items:center;background:rgba(15,23,42,.72);color:#fff;font-size:12px;font-weight:500;padding:3px 8px;border-radius:999px}
@@ -542,7 +544,7 @@ tr.linha-clicavel{cursor:pointer}tr.linha-clicavel:hover td,tr.linha-clicavel:fo
 .situacao{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:5px;font:700 11px var(--fonte);letter-spacing:.05em;text-transform:uppercase;flex:none;white-space:nowrap;background:var(--superficie-2);color:var(--tinta-2);border:1px solid var(--linha)}
 .situacao.ao_vivo{background:var(--musgo-claro);color:var(--musgo);border-color:transparent}
 .situacao.parado{background:var(--ambar-claro);color:var(--ambar);border-color:transparent}
-.situacao.agendada,.situacao.aguardando{background:var(--primaria-clara,#DBEAFE);color:var(--primaria);border-color:transparent}
+.situacao.agendada,.situacao.aguardando,.situacao.pronta{background:var(--primaria-clara,#DBEAFE);color:var(--primaria);border-color:transparent}
 .situacao.encerrada{background:var(--superficie-2);color:var(--tinta-3,var(--tinta-2))}
 .situacao .pulso{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulso 1.6s ease-in-out infinite}
 @keyframes pulso{50%{opacity:.35}}
@@ -880,7 +882,7 @@ function criarApiReal() {
       // Manda só as colunas da tabela (os modelos trazem campos extras, como a descrição "desc")
       const { id } = a;
       const resto = Object.fromEntries(["workspace_id", "conta_id", "nome", "ativa", "gatilho", "filtros", "acoes", "prioridade"].filter((k) => k in a).map((k) => [k, a[k]]));
-      if (resto.filtros && ["proximo", "legenda"].includes(resto.filtros.escolha_posts) && !(resto.filtros.posts || []).filter((x) => x !== "aguardando").length)
+      if (resto.filtros && ["proximo", "legenda", "depois"].includes(resto.filtros.escolha_posts) && !(resto.filtros.posts || []).filter((x) => x !== "aguardando").length)
         resto.filtros = { ...resto.filtros, posts: ["aguardando"] };
       return id ? ok(await sb.from("automacoes").update(resto).eq("id", id).select().single())
                 : ok(await sb.from("automacoes").insert(resto).select().single());
@@ -1899,8 +1901,8 @@ function seloModo(m) {
 const GRUPOS_MODELO = { recomendados: "Recomendados", seguidores: "Aumente seus seguidores", vendas: "Venda mais", contatos: "Colete contatos" };
 const F = (extra) => ({ modo: "qualquer", palavras: [], posts: [], repetir: "sempre", escolha_posts: "qualquer", ...extra });
 const MODELOS_AUTO = [
-  { nome: "Post agendado no Meta Business → link no direct", desc: "Agende o post no Meta Business Suite. Quando ele for ao ar, quem comentar a palavra recebe o link.", grupo: "recomendados", tipo: "Rápida", novo: true, canais: ["instagram"], gatilho: "comentario",
-    filtros: F({ modo: "contem", palavras: ["link", "eu quero"], escolha_posts: "proximo" }),
+  { nome: "Automação pronta para o próximo post", desc: "Deixe tudo pronto antes do post sair. Quando ele aparecer em Posts, toque em “Colocar automação” e ela entra no ar.", grupo: "recomendados", tipo: "Rápida", novo: true, canais: ["instagram"], gatilho: "comentario",
+    filtros: F({ modo: "contem", palavras: ["link", "eu quero"], escolha_posts: "depois" }),
     acoes: [{ tipo: "resposta_publica", textos: ["Te mandei no direct!", "Olha seu direct 💌"] }, { tipo: "dm", texto: "Oi {{primeiro_nome}}! Aqui está o que você pediu:", botoes: [{ titulo: "Abrir o link", url: "https://" }] }] },
   { nome: "Enviar link por DM quando comentarem", desc: "Quem comentar a palavra-chave recebe o link com botão no direct.", grupo: "recomendados", tipo: "Rápida", canais: ["instagram"], tiktok_obs: "A TikTok não permite mandar direct a partir de comentário.", gatilho: "comentario",
     filtros: F({ modo: "contem", palavras: ["eu quero", "link"] }),
@@ -1970,6 +1972,7 @@ function situacaoAuto(a) {
   const f = a.filtros || {}, agora = Date.now();
   if (!a.ativa && f.ligar_na_agenda && f.ativar_em) return ["agendada", "Agendada"];
   if (f.desativar_em && Date.parse(f.desativar_em) <= agora && (f.encerrada || a.ativa)) return ["encerrada", "Encerrada"];
+  if (a.gatilho === "comentario" && f.escolha_posts === "depois" && !(f.posts || []).length) return ["pronta", "Pronta · sem post"];
   if (a.ativa && a.gatilho === "comentario" && ["proximo", "legenda"].includes(f.escolha_posts) && !(f.posts || []).length) return ["aguardando", "Aguardando post"];
   if (a.ativa && a.acoes?.length) return ["ao_vivo", "Ao vivo"];
   if (!a.ativa && (a.execucoes || 0) > 0) return ["parado", "Parado"];
@@ -1995,7 +1998,7 @@ function linhaGatilho(a, posts) {
     if (ids.length) {
       ids.slice(0, 3).forEach((idp) => partes.push(miniCapa(posts.find((p) => p.external_id === idp), "peq")));
       partes.push(h("span", {}, ids.length > 3 ? `+${ids.length - 3} posts` : ids.length === 1 ? "um post específico" : `${ids.length} posts`));
-    } else partes.push(h("span", {}, a.filtros?.escolha_posts === "proximo" ? "o próximo post publicado" : a.filtros?.escolha_posts === "legenda" ? `posts com “${a.filtros.legenda_contem || ""}” na legenda` : "qualquer post ou reel"));
+    } else partes.push(h("span", {}, a.filtros?.escolha_posts === "depois" ? "um post que você vai escolher" : a.filtros?.escolha_posts === "proximo" ? "o próximo post publicado" : a.filtros?.escolha_posts === "legenda" ? `posts com “${a.filtros.legenda_contem || ""}” na legenda` : "qualquer post ou reel"));
     if (ids.length && a.filtros?.escolha_posts === "legenda") partes.push(h("span", { class: "pal" }, `· código “${a.filtros.legenda_contem || ""}”`));
   }
   const ag = textoAgenda(a.filtros);
@@ -2050,10 +2053,9 @@ async function telaAutomacoes(el) {
 
   const busca = h("input", { class: "input", type: "search", placeholder: "Buscar automação", "aria-label": "Buscar automação", oninput: (e) => { ui.busca = e.target.value; pintarLista(); } });
   const filtro = h("select", { class: "input", "aria-label": "Filtrar por situação", onchange: (e) => { ui.situacao = e.target.value; pintarLista(); } },
-    [["", "Todas as situações"], ["ao_vivo", "Ao vivo"], ["agendada", "Agendada"], ["aguardando", "Aguardando post"], ["encerrada", "Encerrada"], ["parado", "Parado"], ["rascunho", "Rascunho"]].map(([v, t]) => h("option", { value: v }, t)));
+    [["", "Todas as situações"], ["ao_vivo", "Ao vivo"], ["pronta", "Pronta · sem post"], ["agendada", "Agendada"], ["encerrada", "Encerrada"], ["parado", "Parado"], ["rascunho", "Rascunho"]].map(([v, t]) => h("option", { value: v }, t)));
   const usarModelo = (m) => {
     const { desc, grupo, tipo, pro, novo, canais, tiktok_obs, ...base } = structuredClone(m);
-    if (["proximo", "legenda"].includes(base.filtros.escolha_posts)) base.filtros.desde = new Date().toISOString();
     editorAutomacao({ ...base, ativa: true, conta_id: perfil?.id || null, prioridade: 100 }, salvo);
   };
   const modelos = galeriaModelos(usarModelo);
@@ -2115,6 +2117,7 @@ async function telaDetalheAutomacao(el, id) {
       h("h2", {}, a.nome), seloSituacao(a),
       h("div", { class: "det-acoes" },
         a.filtros?.concurso ? h("button", { class: "btn", type: "button", onclick: () => sortearGanhador(a) }, icone("brilho"), "Sortear ganhador") : null,
+        situacaoAuto(a)[0] === "pronta" ? h("a", { class: "btn primario", href: "#posts" }, icone("imagem"), "Escolher o post") : null,
         h("button", { class: "btn", type: "button", onclick: () => editorAutomacao(structuredClone(a), recarregar) }, "Editar"), btnLigar)),
     h("div", { class: "det-auto" },
       h("aside", { class: "fluxo", "aria-label": "Como a automação funciona" }, fluxoAuto(a, posts)),
@@ -2147,7 +2150,7 @@ function fluxoAuto(a, posts) {
   if (comentario) {
     const ids = a.filtros?.posts || [];
     blocos.push(passo("Quando alguém faz um comentário",
-      h("p", { class: "passo-txt" }, a.filtros?.escolha_posts === "proximo" ? (ids.length ? "No próximo post (já publicado)" : "No próximo post que for ao ar (aguardando)") : a.filtros?.escolha_posts === "legenda" ? `Nos posts com “${a.filtros.legenda_contem || ""}” na legenda` : ids.length ? (ids.length === 1 ? "Em uma publicação ou reel específico" : `Em ${ids.length} publicações escolhidas`) : "Em qualquer publicação ou reel"),
+      h("p", { class: "passo-txt" }, a.filtros?.escolha_posts === "depois" && !ids.length ? "Em um post que você ainda vai escolher (em Posts → Colocar automação)" : a.filtros?.escolha_posts === "proximo" ? (ids.length ? "No próximo post (já publicado)" : "No próximo post que for ao ar (aguardando)") : a.filtros?.escolha_posts === "legenda" ? `Nos posts com “${a.filtros.legenda_contem || ""}” na legenda` : ids.length ? (ids.length === 1 ? "Em uma publicação ou reel específico" : `Em ${ids.length} publicações escolhidas`) : "Em qualquer publicação ou reel"),
       textoAgenda(a.filtros) ? h("p", { class: "dica" }, "Agenda: " + textoAgenda(a.filtros)) : null,
       ids.length ? h("div", { class: "capas" }, ids.slice(0, 6).map((idp) => miniCapa(posts.find((p) => p.external_id === idp))), ids.length > 6 ? h("span", { class: "dica" }, `+${ids.length - 6}`) : null) : null));
   } else blocos.push(passo("Quando", h("p", { class: "passo-txt" }, TEXTO_GATILHO[a.gatilho] || GATILHOS[a.gatilho]?.[1])));
@@ -2378,21 +2381,23 @@ function editorAutomacao(inicial, aoSalvar) {
     const marcar = (v) => {
       if (v === esc) return;
       a.filtros.escolha_posts = v; especifico = v === "especificos"; a.filtros.posts = [];
-      if (v === "proximo" || v === "legenda") a.filtros.desde = new Date().toISOString(); else delete a.filtros.desde;
+      delete a.filtros.desde;
       pintarForm(); pintarPrevia(); if (v === "especificos") abrirSeletorPosts();
     };
     const seg = h("div", { class: "seg seg-4", role: "group", "aria-label": "Em quais posts" },
-      [["qualquer", "Qualquer post ou reel"], ["especificos", "Posts específicos"], ["proximo", "Próximo post"], ["legenda", "Código na legenda"]].map(([k, t]) =>
+      [["qualquer", "Qualquer post ou reel"], ["especificos", "Posts específicos"], ["depois", "Escolher o post depois"]].concat(["proximo", "legenda"].includes(esc) ? [[esc, esc === "proximo" ? "Próximo post" : "Código na legenda"]] : []).map(([k, t]) =>
         h("button", { type: "button", "aria-pressed": String(esc === k), onclick: () => marcar(k) }, t)));
     const ligados = () => h("div", { class: "posts-escolhidos" }, a.filtros.posts.map((id) => miniPost(id)));
     if (a.filtros.posts.length && (!cachePosts || cacheConta !== a.conta_id)) postsDaConta().then(() => { pintarForm(); pintarPrevia(); }).catch(() => {});
     if (esc === "qualquer") return h("div", { class: "escolha-posts" }, seg, h("span", { class: "dica" }, "Dispara em todos os posts e reels, inclusive nos que forem publicados depois."));
+    if (esc === "depois") return h("div", { class: "escolha-posts" }, seg,
+      h("div", { class: "aviso info" }, icone("relogio"), h("span", {}, "A automação fica pronta, sem disparar. Quando o post sair no Instagram, vá em Posts, toque em “Colocar automação” no post e escolha esta. Aí ela entra no ar só naquele post.")));
     if (esc === "proximo") {
       const esperarOutro = h("button", { class: "btn peq", type: "button", onclick: () => { a.filtros.posts = []; a.filtros.desde = new Date().toISOString(); pintarForm(); pintarPrevia(); } }, icone("trocar"), "Esperar o próximo de novo");
       return h("div", { class: "escolha-posts" }, seg,
         a.filtros.posts.length
           ? h("div", { class: "aviso ok" }, icone("check"), h("span", {}, "Ligada ao post publicado depois de " + fmtDataHora(a.filtros.desde || a.criado_em) + ". Só os comentários nele disparam a automação."))
-          : h("div", { class: "aviso info" }, icone("relogio"), h("span", {}, "Agende o post no Meta Business Suite (ou publique pelo app). Assim que o próximo post ou reel desta conta for ao ar, a automação passa a valer só nele. O Samps Flow confere a cada minuto.")),
+          : h("div", { class: "aviso info" }, icone("relogio"), h("span", {}, "Assim que o próximo post ou reel desta conta for ao ar, a automação passa a valer só nele. O Samps Flow confere a cada minuto.")),
         a.filtros.posts.length ? ligados() : null, a.filtros.posts.length ? esperarOutro : null,
         a.conta_id ? null : h("span", { class: "dica erro-txt" }, "Escolha a conta do Instagram acima: o próximo post é dela."));
     }
@@ -2400,7 +2405,7 @@ function editorAutomacao(inicial, aoSalvar) {
       const cod = h("input", { class: "input", maxlength: 40, value: a.filtros.legenda_contem || "", placeholder: "ex.: #oferta ou [link]", "aria-label": "Código na legenda", oninput: (e) => (a.filtros.legenda_contem = e.target.value.trim()) });
       return h("div", { class: "escolha-posts" }, seg,
         h("label", { class: "campo" }, "Código que vai na legenda", cod),
-        h("span", { class: "dica" }, "Coloque este código na legenda dos posts que você agendar no Meta Business Suite. Todo post publicado com ele depois de agora entra nesta automação sozinho."),
+        h("span", { class: "dica" }, "Coloque este código na legenda dos posts. Todo post publicado com ele depois de agora entra nesta automação sozinho."),
         a.filtros.posts.length ? h("span", { class: "dica" }, `${a.filtros.posts.length} ${a.filtros.posts.length === 1 ? "post já entrou" : "posts já entraram"}:`) : null,
         a.filtros.posts.length ? ligados() : null);
     }
@@ -2422,7 +2427,7 @@ function editorAutomacao(inicial, aoSalvar) {
     return h("div", { class: "grade", style: "gap:var(--e2)" },
       h("label", { class: "linha-chk" }, chk, h("span", {}, "Ligar e desligar sozinha em datas certas")),
       ligada ? h("div", { class: "linha-campos" }, h("label", { class: "campo" }, "Liga em (vazio = agora)", ini), h("label", { class: "campo" }, "Desliga em (vazio = nunca)", fim)) : null,
-      ligada ? h("span", { class: "dica" }, "Ótimo para combinar com o post agendado: a automação liga na hora em que o post vai ao ar e desliga quando a promoção acabar.") : null);
+      ligada ? h("span", { class: "dica" }, "Bom para promoções: a automação liga e desliga sozinha nos horários que você escolher.") : null);
   }
 
   const corpo = h("div", { class: "gaveta-corpo com-previa" });
@@ -2436,6 +2441,7 @@ function editorAutomacao(inicial, aoSalvar) {
     if (a.gatilho === "comentario") {
       const ex = a.filtros.modo !== "qualquer" && a.filtros.palavras[0] ? a.filtros.palavras[0] : "amei, quanto custa?";
       if (a.filtros.posts.length) itens.push(h("div", { class: "previa-post" }, miniPost(a.filtros.posts[0]), a.filtros.posts.length > 1 ? `No post escolhido (e mais ${a.filtros.posts.length - 1})` : "No post escolhido"));
+      else if (a.filtros.escolha_posts === "depois") itens.push(h("div", { class: "previa-coment" }, "No post que você escolher quando ele sair"));
       else if (a.filtros.escolha_posts === "proximo") itens.push(h("div", { class: "previa-coment" }, "No próximo post que for ao ar"));
       else if (a.filtros.escolha_posts === "legenda") itens.push(h("div", { class: "previa-coment" }, `Nos posts com “${a.filtros.legenda_contem || "código"}” na legenda`));
       itens.push(h("div", { class: "previa-coment" }, `Comentou no post: “${ex}”`));
@@ -2573,7 +2579,7 @@ function editorAutomacao(inicial, aoSalvar) {
     else delete a.filtros.ligar_na_agenda;
     if (a.filtros.desativar_em && Date.parse(a.filtros.desativar_em) <= Date.now()) return toast("A hora de desligar já passou.", "erro");
     btnSalvar.disabled = true;
-    try { await API.salvarAutomacao(a); toast(a.filtros.ligar_na_agenda ? "Automação agendada. Ela liga sozinha em " + fmtDataHora(a.filtros.ativar_em) + "." : "Automação salva."); fechar(); aoSalvar(); }
+    try { await API.salvarAutomacao(a); toast(a.filtros.ligar_na_agenda ? "Automação agendada. Ela liga sozinha em " + fmtDataHora(a.filtros.ativar_em) + "." : a.filtros.escolha_posts === "depois" && !a.filtros.posts.length ? "Automação pronta. Quando o post sair, coloque ela em Posts." : "Automação salva."); fechar(); aoSalvar(); }
     catch (e) { toast(e.message, "erro"); } finally { btnSalvar.disabled = false; }
   }
   const btnSalvar = h("button", { class: "btn primario", type: "button", onclick: salvar }, "Salvar automação");
@@ -2718,12 +2724,14 @@ async function telaPosts(el) {
   }
   const perfil = perfilAtivo();
   let filtroConta = perfil && contasIg.some((c) => c.id === perfil.id) ? perfil.id : "", busca = "";
+  let autos = [];
+  const carregarAutos = async () => { try { autos = (await API.automacoes(estado.ws.id)).filter((a) => a.gatilho === "comentario"); } catch (_) { autos = []; } };
   const grade = h("div", { class: "grade-posts", "aria-live": "polite" });
   const info = h("span", { class: "dica" });
   const btnAtualizar = h("button", { class: "btn primario", type: "button", onclick: atualizar }, icone("trocar"), "Atualizar posts");
 
   async function carregar() {
-    try { posts = await API.posts(estado.ws.id, filtroConta || null); } catch (e) { return falhou(grade, e, carregar); }
+    try { [posts] = await Promise.all([API.posts(estado.ws.id, filtroConta || null), carregarAutos()]); } catch (e) { return falhou(grade, e, carregar); }
     pintar();
   }
   async function atualizar() {
@@ -2748,6 +2756,8 @@ async function telaPosts(el) {
       capa.append(img);
     }
     capa.append(h("span", { class: "tipo-post" }, icone(tipo[1]), tipo[0]));
+    const nesta = autos.filter((a) => (a.filtros?.posts || []).includes(p.external_id));
+    if (nesta.length) capa.append(h("span", { class: "selo-auto-post", title: nesta.map((a) => a.nome).join(", ") }, icone("raio"), nesta.length === 1 ? "1 automação" : `${nesta.length} automações`));
     return h("article", { class: "post" }, capa,
       h("div", { class: "post-corpo" },
         h("p", { class: "legenda" }, p.legenda || "(sem legenda)"),
@@ -2757,12 +2767,53 @@ async function telaPosts(el) {
           p.comentarios_qtd != null ? h("span", { title: "Comentários" }, icone("balao"), fmtNum(p.comentarios_qtd)) : null,
           contasIg.length > 1 && conta ? h("span", {}, "@" + (conta.username || conta.nome)) : null),
         h("div", { class: "post-acoes" },
-          h("button", { class: "btn peq primario", type: "button", onclick: () => editorAutomacao({
+          h("button", { class: "btn peq primario", type: "button", onclick: () => colocarAutomacao(p) }, icone("raio"), "Colocar automação"),
+          h("button", { class: "btn peq", type: "button", onclick: () => editorAutomacao({
             nome: ("Comentários: " + (p.legenda || "post").replace(/\s+/g, " ")).slice(0, 60), ativa: true, conta_id: p.conta_id, gatilho: "comentario",
             filtros: { modo: "qualquer", palavras: [], posts: [p.external_id], repetir: "sempre" },
             acoes: [{ tipo: "resposta_publica", textos: ["Te chamei no direct!", "Olha seu direct 💌"] }, { tipo: "ativar_ia", persona_id: null }], prioridade: 50,
-          }, () => { toast("Automação criada para este post."); location.hash = "automacoes"; }) }, icone("raio"), "Automação neste post"),
+          }, () => { toast("Automação criada para este post."); location.hash = "automacoes"; }) }, icone("mais"), "Nova"),
           p.permalink ? h("a", { class: "btn peq fantasma", href: p.permalink, target: "_blank", rel: "noopener noreferrer" }, "Ver no Instagram") : null)));
+  }
+  // Escolhe uma automação pronta (ou outra de comentário) e coloca neste post.
+  function colocarAutomacao(p) {
+    const daConta = autos.filter((a) => !a.conta_id || a.conta_id === p.conta_id);
+    const prontas = daConta.filter((a) => situacaoAuto(a)[0] === "pronta");
+    const outras = daConta.filter((a) => situacaoAuto(a)[0] !== "pronta");
+    const fechar = () => { veu.remove(); document.removeEventListener("keydown", esc); };
+    const esc = (e) => { if (e.key === "Escape") fechar(); };
+    async function aplicar(a, botao) {
+      const f = { ...(a.filtros || {}) };
+      const ja = (f.posts || []).filter((x) => x !== "aguardando");
+      if (ja.includes(p.external_id)) return toast("Esta automação já está neste post.");
+      f.posts = [...ja, p.external_id]; f.escolha_posts = "especificos"; delete f.desde;
+      // Se estava agendada para ligar mais tarde, continua agendada; senão entra no ar agora.
+      const ativa = f.ligar_na_agenda ? false : true;
+      botao.disabled = true;
+      try {
+        await API.salvarAutomacao({ ...a, conta_id: a.conta_id || p.conta_id, ativa, filtros: f });
+        toast(ativa ? `“${a.nome}” está no ar neste post.` : `“${a.nome}” vai ligar neste post em ${fmtDataHora(f.ativar_em)}.`);
+        fechar(); await carregarAutos(); pintar();
+      } catch (e) { toast(e.message, "erro"); botao.disabled = false; }
+    }
+    const linha = (a) => {
+      const qualquer = (a.filtros?.escolha_posts || "qualquer") === "qualquer" && !(a.filtros?.posts || []).length;
+      const ja = (a.filtros?.posts || []).includes(p.external_id);
+      return h("div", { class: "linha-acesso" }, seloSituacao(a),
+        h("div", {}, h("strong", {}, a.nome), h("small", {}, qualquer ? "Já vale para todos os posts" : ja ? "Já está neste post" : (a.filtros?.posts || []).length ? `Está em ${(a.filtros.posts).length} post(s); este será somado` : "Pronta, esperando um post")),
+        h("button", { class: "btn" + (situacaoAuto(a)[0] === "pronta" ? " primario" : ""), type: "button", disabled: qualquer || ja, onclick: (e) => aplicar(a, e.currentTarget) }, "Colocar"));
+    };
+    const veu = h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "tit-colocar", onmousedown: (e) => { if (e.target === veu) fechar(); } },
+      h("form", { class: "form-acesso", onsubmit: (e) => e.preventDefault() },
+        h("h2", { id: "tit-colocar" }, "Colocar automação neste post"),
+        h("p", { class: "dica" }, (p.legenda || "Post sem legenda").slice(0, 120)),
+        prontas.length ? h("div", { class: "lista-acesso" }, h("small", { class: "dica" }, "Prontas, esperando post"), ...prontas.map(linha)) : h("div", { class: "aviso info" }, icone("relogio"), h("span", {}, "Nenhuma automação pronta. Crie uma em Automações com “Escolher o post depois” para deixar tudo preparado antes do post sair.")),
+        outras.length ? h("details", {}, h("summary", { class: "dica", style: "cursor:pointer" }, `Outras automações de comentário (${outras.length})`), h("div", { class: "lista-acesso", style: "margin-top:8px" }, ...outras.map(linha))) : null,
+        h("div", { style: "display:flex;gap:8px;justify-content:flex-end" },
+          h("button", { class: "btn", type: "button", onclick: () => { fechar(); location.hash = "automacoes"; } }, icone("mais"), "Criar automação pronta"),
+          h("button", { class: "btn fantasma", type: "button", onclick: fechar }, "Fechar"))));
+    document.addEventListener("keydown", esc);
+    document.body.append(veu);
   }
   function pintar() {
     const termo = busca.trim().toLowerCase();
