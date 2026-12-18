@@ -1228,7 +1228,9 @@ function renderLogin() {
   const erro = h("div", { class: "erro-caixa oculto", role: "alert" });
   const mostrarErro = (m) => { erro.textContent = m; erro.classList.remove("oculto"); };
   const botoesSociais = PROVEDORES.map((p) => h("button", { class: "btn btn-social", type: "button", "data-provedor": p.id, onclick: async (e) => {
-    const b = e.currentTarget; erro.classList.add("oculto"); b.disabled = true;
+    const b = e.currentTarget; erro.classList.add("oculto");
+    if (b.dataset.inativo) return mostrarErro("O login com " + p.nome + " ainda não foi ativado no Supabase. Por enquanto, entre com e-mail e senha.");
+    b.disabled = true;
     try {
       await API.entrarCom(p.id);
       if (DEMO && await API.sessao()) await carregarWorkspaces(); // no real, o navegador vai para o Google/Apple/Facebook
@@ -1237,7 +1239,7 @@ function renderLogin() {
   const social = h("div", { class: "social" }, ...botoesSociais, h("div", { class: "divisor-ou" }, "ou com e-mail"));
   // Desliga (sem esconder) o que ainda não foi ativado no Supabase, com a explicação no título.
   API.provedoresAtivos?.().then((ext) => botoesSociais.forEach((b) => {
-    if (!ext[b.dataset.provedor]) { b.disabled = true; b.title = "Ainda não ativado no Supabase"; }
+    if (!ext[b.dataset.provedor]) { b.dataset.inativo = "1"; b.title = "Ainda não ativado no Supabase"; }
   })).catch(() => {});
   const email = h("input", { class: "input", type: "email", required: true, autocomplete: "email", id: "email" });
   const senha = h("input", { class: "input", type: "password", required: true, minlength: 8, autocomplete: "current-password", id: "senha" });
