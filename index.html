@@ -805,7 +805,7 @@ function criarApiReal() {
     async sair() { await sb.auth.signOut(); },
     async recuperar(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
     async novaSenha(senha) { ok(await sb.auth.updateUser({ password: senha })); },
-    // Entrar com Google, Apple ou Facebook (Supabase Auth). A volta cai nesta mesma página.
+    // Entrar com Facebook (Supabase Auth). A volta cai nesta mesma página.
     async entrarCom(provedor) { ok(await sb.auth.signInWithOAuth({ provider: provedor, options: { redirectTo: location.origin + location.pathname } })); },
     // Quais provedores estão ligados no Supabase (Authentication > Providers). Endpoint público.
     async provedoresAtivos() {
@@ -1204,8 +1204,7 @@ function aplicarTema(t) { document.documentElement.dataset.tema = t; localStorag
    ===================================================================== */
 // Provedores de login social mostrados na tela de entrada e em "Contas de acesso".
 const PROVEDORES = [
-  { id: "google", nome: "Google", icone: "google" },
-  { id: "apple", nome: "Apple", icone: "apple" },
+  // Só Facebook por decisão do Kaleb (18/12): Google e Apple estão desativados no Supabase.
   { id: "facebook", nome: "Facebook", icone: "facebook-marca" },
 ];
 const NOME_PROVEDOR = { email: "E-mail e senha", google: "Google", apple: "Apple", facebook: "Facebook" };
@@ -1233,9 +1232,9 @@ function renderLogin() {
     b.disabled = true;
     try {
       await API.entrarCom(p.id);
-      if (DEMO && await API.sessao()) await carregarWorkspaces(); // no real, o navegador vai para o Google/Apple/Facebook
+      if (DEMO && await API.sessao()) await carregarWorkspaces(); // no real, o navegador vai para o Facebook
     } catch (err) { mostrarErro(msgErroOAuth(err.message)); b.disabled = false; }
-  } }, icone(p.icone), "Continuar com " + p.nome));
+  } }, icone(p.icone), "Entrar com " + p.nome));
   const social = h("div", { class: "social" }, ...botoesSociais, h("div", { class: "divisor-ou" }, "ou com e-mail"));
   // Desliga (sem esconder) o que ainda não foi ativado no Supabase, com a explicação no título.
   API.provedoresAtivos?.().then((ext) => botoesSociais.forEach((b) => {
@@ -1528,7 +1527,7 @@ function seletorContas() {
   return caixa;
 }
 
-// Junta Google, Apple e Facebook ao mesmo usuário do painel (Supabase linkIdentity),
+// Junta o Facebook ao mesmo usuário do painel (Supabase linkIdentity),
 // para entrar por qualquer um deles e ver as mesmas contas de clientes.
 async function modalContasAcesso() {
   const lista = h("div", { class: "lista-acesso" }, h("p", { class: "dica" }, "Carregando…"));
@@ -1538,7 +1537,7 @@ async function modalContasAcesso() {
   const veu = h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "tit-acesso", onmousedown: (e) => { if (e.target === veu) fechar(); } },
     h("form", { class: "form-acesso", onsubmit: (e) => e.preventDefault() },
       h("h2", { id: "tit-acesso" }, "Contas de acesso"),
-      h("p", { class: "dica" }, "Ligue seu Google, Apple ou Facebook a este usuário para entrar com qualquer um deles. As contas dos clientes continuam as mesmas."),
+      h("p", { class: "dica" }, "Ligue seu Facebook a este usuário para entrar também por ele. As contas dos clientes continuam as mesmas."),
       erro, lista,
       h("div", { style: "display:flex;justify-content:flex-end" }, h("button", { class: "btn fantasma", type: "button", onclick: () => fechar() }, "Fechar"))));
   document.addEventListener("keydown", esc);
