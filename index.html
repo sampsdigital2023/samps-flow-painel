@@ -259,6 +259,27 @@ tr:last-child td{border-bottom:0}
 .item-auto .resumo{font-size:13px;color:var(--tinta-2);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .modelos{display:grid;gap:var(--e3);grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:var(--e4)}
 .modelo{display:grid;gap:6px;text-align:left;padding:var(--e3) var(--e4);border:1px dashed var(--linha-forte);border-radius:var(--r);background:transparent;cursor:pointer;transition:border-color var(--t),background var(--t)}
+.modelo:disabled{opacity:.5;cursor:not-allowed}
+.modelo-topo{display:flex;align-items:flex-start;gap:6px}
+.modelo-topo strong{flex:1}
+.modelo .selo.pro{background:var(--tinta);color:var(--superficie);font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;letter-spacing:.04em}
+.modelo .selo.novo{background:var(--primaria);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px}
+.modelo .obs{display:flex;gap:6px;align-items:flex-start;font-size:12px;color:var(--ambar)}
+.modelo .obs .i{width:14px;height:14px;flex:none;margin-top:1px}
+.modelo-pe{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;font-size:12px;color:var(--tinta-2)}
+.modelo-pe .tipo{display:inline-flex;align-items:center;gap:4px}
+.modelo-pe .canais{display:inline-flex;gap:4px}
+.modelo-pe .i{width:14px;height:14px}
+.galeria{margin-top:var(--e5);display:grid;gap:var(--e3)}
+.galeria-cab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--e3)}
+.grupo-modelos h3{font:600 14px var(--fonte-titulo);color:var(--tinta-2);margin:0 0 var(--e2)}
+.seg-4{flex-wrap:wrap}
+.aviso.info{background:var(--primaria-clara,#DBEAFE);color:var(--primaria)}
+.aviso.ok{background:var(--musgo-claro);color:var(--musgo)}
+.erro-txt{color:var(--perigo,#B91C1C)}
+.linha-chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.ganhador{display:flex;align-items:center;gap:var(--e3);padding:var(--e3);border:1px solid var(--linha);border-radius:var(--r-sm)}
+.ganhador small{display:block;color:var(--tinta-2)}
 .modelo:hover{border-color:var(--primaria);background:var(--superficie)}
 .modelo strong{font:600 15px var(--fonte-titulo)}
 .modelo span{font-size:13px;color:var(--tinta-2)}
@@ -521,6 +542,8 @@ tr.linha-clicavel{cursor:pointer}tr.linha-clicavel:hover td,tr.linha-clicavel:fo
 .situacao{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:5px;font:700 11px var(--fonte);letter-spacing:.05em;text-transform:uppercase;flex:none;white-space:nowrap;background:var(--superficie-2);color:var(--tinta-2);border:1px solid var(--linha)}
 .situacao.ao_vivo{background:var(--musgo-claro);color:var(--musgo);border-color:transparent}
 .situacao.parado{background:var(--ambar-claro);color:var(--ambar);border-color:transparent}
+.situacao.agendada,.situacao.aguardando{background:var(--primaria-clara,#DBEAFE);color:var(--primaria);border-color:transparent}
+.situacao.encerrada{background:var(--superficie-2);color:var(--tinta-3,var(--tinta-2))}
 .situacao .pulso{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulso 1.6s ease-in-out infinite}
 @keyframes pulso{50%{opacity:.35}}
 .barra-auto{display:flex;flex-wrap:wrap;gap:var(--e2);align-items:center;margin-bottom:var(--e3)}
@@ -846,17 +869,33 @@ function criarApiReal() {
     async conectar(ws, plataforma) { const r = await fn("oauth-iniciar", { workspace_id: ws, plataforma, voltar: location.origin + location.pathname }); location.href = r.url; },
     async atualizarConta(id, patch) { ok(await sb.from("contas_conectadas").update(patch).eq("id", id)); },
     async removerConta(id) { ok(await sb.from("contas_conectadas").delete().eq("id", id)); },
-    async automacoes(ws) { return ok(await sb.from("automacoes").select("*").eq("workspace_id", ws).order("prioridade").order("criado_em")); },
+    // "aguardando" é um marcador no banco: enquanto o próximo post não sai, nenhum comentário combina
+    // (o motor exige que o post esteja na lista). O painel nunca mostra o marcador.
+    async automacoes(ws) {
+      const l = ok(await sb.from("automacoes").select("*").eq("workspace_id", ws).order("prioridade").order("criado_em"));
+      l.forEach((a) => { if (a.filtros?.posts) a.filtros.posts = a.filtros.posts.filter((x) => x !== "aguardando"); });
+      return l;
+    },
     async salvarAutomacao(a) {
       // Manda só as colunas da tabela (os modelos trazem campos extras, como a descrição "desc")
       const { id } = a;
       const resto = Object.fromEntries(["workspace_id", "conta_id", "nome", "ativa", "gatilho", "filtros", "acoes", "prioridade"].filter((k) => k in a).map((k) => [k, a[k]]));
+      if (resto.filtros && ["proximo", "legenda"].includes(resto.filtros.escolha_posts) && !(resto.filtros.posts || []).filter((x) => x !== "aguardando").length)
+        resto.filtros = { ...resto.filtros, posts: ["aguardando"] };
       return id ? ok(await sb.from("automacoes").update(resto).eq("id", id).select().single())
                 : ok(await sb.from("automacoes").insert(resto).select().single());
     },
     async removerAutomacao(id) { ok(await sb.from("automacoes").delete().eq("id", id)); },
     async execucoes(ws, automacaoId) {
       return ok(await sb.from("execucoes_automacao").select("resultado,origem,detalhe,criado_em").eq("workspace_id", ws).eq("automacao_id", automacaoId).order("criado_em", { ascending: false }).limit(500));
+    },
+    async participantes(ws, automacaoId) {
+      const ex = ok(await sb.from("execucoes_automacao").select("contato_id").eq("workspace_id", ws).eq("automacao_id", automacaoId).eq("resultado", "ok").not("contato_id", "is", null).limit(5000));
+      const ids = [...new Set(ex.map((x) => x.contato_id))];
+      if (!ids.length) return [];
+      const out = [];
+      for (let i = 0; i < ids.length; i += 200) out.push(...ok(await sb.from("contatos").select("id,nome,username,avatar_url").in("id", ids.slice(i, i + 200))));
+      return out;
     },
     async posts(ws, contaId) {
       let q = sb.from("posts_instagram").select("*").eq("workspace_id", ws).order("publicado_em", { ascending: false }).limit(300);
@@ -1095,6 +1134,7 @@ function criarApiDemo() {
       return Array.from({ length: n }, (_, i) => ({ resultado: i % 7 === 3 ? "ignorado" : "ok", origem: a.gatilho === "comentario" ? "comentario" : "dm",
         detalhe: i % 7 === 3 ? "mesma pessoa nas últimas 24h" : "", criado_em: new Date(agora - (i * 37 + 4) * min).toISOString() }));
     },
+    async participantes() { await espera(); return [{ id: "c1", nome: "Juliana Prado", username: "ju.prado" }, { id: "c2", nome: "Carol Freitas", username: "carol.ff" }, { id: "c3", nome: "Rafael Souza", username: "rafa.souza" }]; },
     async posts(_, contaId) { await espera(); return postsDemo.filter((x) => !contaId || x.conta_id === contaId); },
     async sincronizarPosts() { await espera(); postsDemo.forEach((x) => (x.sincronizado_em = new Date().toISOString())); return { resultado: [{ conta: "studiobellapele", posts: postsDemo.length }] }; },
     async personas() { await espera(); return personas; },
@@ -1365,8 +1405,15 @@ const LOGO_MARCA = "data:image/webp;base64,UklGRlRGAABXRUJQVlA4WAoAAAAQAAAA0AEAn
 const LOGO_ICONE = "data:image/webp;base64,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";
 function logo(altura = 34) { return h("img", { class: "logo", src: LOGO_MARCA, alt: "Samps Flow", style: `height:${altura}px` }); }
 function logoIcone() { return h("img", { class: "logo-icone", src: LOGO_ICONE, alt: "Samps Flow" }); }
-function renderNovoWorkspace() {
+async function renderNovoWorkspace() {
   const nome = h("input", { class: "input", required: true, minlength: 2, maxlength: 80, placeholder: "Ex.: Studio Bella Pele", id: "nomews" });
+  // Entrou pelo Facebook num usuário novo (sem clientes): provavelmente o e-mail do Facebook é outro.
+  // Avisa antes de criar um painel vazio, e oferece voltar para o login com e-mail.
+  const s = await API.sessao().catch(() => null);
+  const prov = s?.user?.app_metadata?.provider;
+  const avisoSocial = prov && prov !== "email" ? h("div", { class: "aviso" }, icone("alerta"), h("span", {},
+    `Você entrou com o ${NOME_PROVEDOR[prov] || prov}${s.user.email ? " (" + s.user.email + ")" : ""}, e esse acesso ainda não tem clientes. Se você já usa o painel com e-mail e senha, saia, entre com o e-mail e ligue o Facebook em “Contas de acesso”. Assim não abre uma conta vazia.`,
+    h("br"), h("button", { class: "link-sutil", type: "button", onclick: () => API.sair() }, "Sair e entrar com e-mail"))) : null;
   $("#raiz").replaceChildren(h("div", { class: "login-form", style: "min-height:100%" },
     h("form", { onsubmit: async (e) => {
       e.preventDefault();
@@ -1375,6 +1422,7 @@ function renderNovoWorkspace() {
       h("div", { class: "marca" }, logo(40)),
       h("h2", { style: "font:700 24px var(--fonte-titulo)" }, "Crie o primeiro workspace"),
       h("p", { class: "dica" }, "Um workspace por cliente. Cada um tem suas contas, automações, IA e conversas separadas."),
+      avisoSocial,
       h("label", { class: "campo", for: "nomews" }, "Nome do cliente ou marca", nome),
       h("button", { class: "btn primario", type: "submit" }, "Criar workspace"))));
 }
@@ -1847,21 +1895,82 @@ function seloModo(m) {
 /* =====================================================================
    Tela: Automações + construtor
    ===================================================================== */
+// Galeria de modelos. canais: onde funciona; tiktok_obs: aviso honesto quando a TikTok limita.
+const GRUPOS_MODELO = { recomendados: "Recomendados", seguidores: "Aumente seus seguidores", vendas: "Venda mais", contatos: "Colete contatos" };
+const F = (extra) => ({ modo: "qualquer", palavras: [], posts: [], repetir: "sempre", escolha_posts: "qualquer", ...extra });
 const MODELOS_AUTO = [
-  { nome: "Todo comentário vira direct", desc: "Qualquer comentário recebe resposta pública e uma mensagem no privado.", gatilho: "comentario",
-    filtros: { modo: "qualquer", palavras: [], posts: [], repetir: "sempre" },
-    acoes: [{ tipo: "resposta_publica", textos: ["Te chamei no direct!", "Olha seu direct 💌", "Mandei no privado!"] }, { tipo: "dm", texto: "Oi {{primeiro_nome}}! Vi seu comentário. Posso te mandar mais detalhes?", respostas_rapidas: ["Quero!"] }] },
-  { nome: "Palavra-chave no comentário → link", desc: "Quem comentar a palavra recebe o link com botão.", gatilho: "comentario",
-    filtros: { modo: "contem", palavras: ["eu quero", "link"], posts: [], repetir: "sempre" },
+  { nome: "Post agendado no Meta Business → link no direct", desc: "Agende o post no Meta Business Suite. Quando ele for ao ar, quem comentar a palavra recebe o link.", grupo: "recomendados", tipo: "Rápida", novo: true, canais: ["instagram"], gatilho: "comentario",
+    filtros: F({ modo: "contem", palavras: ["link", "eu quero"], escolha_posts: "proximo" }),
+    acoes: [{ tipo: "resposta_publica", textos: ["Te mandei no direct!", "Olha seu direct 💌"] }, { tipo: "dm", texto: "Oi {{primeiro_nome}}! Aqui está o que você pediu:", botoes: [{ titulo: "Abrir o link", url: "https://" }] }] },
+  { nome: "Enviar link por DM quando comentarem", desc: "Quem comentar a palavra-chave recebe o link com botão no direct.", grupo: "recomendados", tipo: "Rápida", canais: ["instagram"], tiktok_obs: "A TikTok não permite mandar direct a partir de comentário.", gatilho: "comentario",
+    filtros: F({ modo: "contem", palavras: ["eu quero", "link"] }),
     acoes: [{ tipo: "resposta_publica", textos: ["Enviado no direct!"] }, { tipo: "dm", texto: "Oi {{primeiro_nome}}! Toque para pegar o seu:", botoes: [{ titulo: "Pegar o link", url: "https://" }] }, { tipo: "tag", tag: "pediu-link" }] },
-  { nome: "Comentário → conversa com a IA", desc: "A IA Muse escreve a primeira mensagem e continua o papo 24h.", gatilho: "comentario",
-    filtros: { modo: "qualquer", palavras: [], posts: [], repetir: "sempre" },
+  { nome: "Responder comentário com palavra-chave", desc: "Resposta pública automática no próprio comentário, sorteando entre várias frases.", grupo: "recomendados", tipo: "Rápida", canais: ["instagram", "tiktok"], gatilho: "comentario",
+    filtros: F({ modo: "contem", palavras: ["preço", "valor"] }),
+    acoes: [{ tipo: "resposta_publica", textos: ["Te explico tudo! Chama no link da bio 😉", "Os valores estão no link da bio!", "Olha o link da bio que está tudo lá!"] }] },
+  { nome: "Todo comentário vira direct", desc: "Qualquer comentário recebe resposta pública e uma mensagem no privado.", grupo: "recomendados", tipo: "Rápida", canais: ["instagram"], gatilho: "comentario",
+    filtros: F(),
+    acoes: [{ tipo: "resposta_publica", textos: ["Te chamei no direct!", "Olha seu direct 💌", "Mandei no privado!"] }, { tipo: "dm", texto: "Oi {{primeiro_nome}}! Vi seu comentário. Posso te mandar mais detalhes?", respostas_rapidas: ["Quero!"] }] },
+  { nome: "Responder todas as DMs", desc: "Boas-vindas para toda mensagem nova no direct, com botões de resposta rápida.", grupo: "recomendados", tipo: "Rápida", canais: ["instagram", "tiktok"], tiktok_obs: "No TikTok, só para contas aprovadas como parceiras.", gatilho: "dm_qualquer",
+    filtros: F({ repetir: "intervalo", intervalo_horas: 24 }),
+    acoes: [{ tipo: "dm", texto: "Oi {{primeiro_nome}}! Obrigado pela mensagem 😊 Como posso te ajudar?", respostas_rapidas: ["Ver preços", "Falar com a equipe"] }] },
+  { nome: "Peça para seguir antes do link", desc: "Quem comenta recebe um pedido para seguir o perfil e, depois de tocar em “Já sigo”, o link.", grupo: "seguidores", tipo: "Rápida", pro: true, canais: ["instagram"], tiktok_obs: "A TikTok não permite.", gatilho: "comentario",
+    filtros: F({ modo: "contem", palavras: ["link"] }),
+    acoes: [{ tipo: "resposta_publica", textos: ["Te chamei no direct!"] }, { tipo: "dm", texto: "Oi {{primeiro_nome}}! Me segue aqui e toque em “Já sigo” que eu te mando o link 👇", respostas_rapidas: ["Já sigo"] }, { tipo: "aguardar_resposta" }, { tipo: "dm", texto: "Valeu por seguir! Aqui está:", botoes: [{ titulo: "Abrir o link", url: "https://" }] }, { tipo: "tag", tag: "seguidor-novo" }] },
+  { nome: "Concurso por comentários", desc: "Cada pessoa que comentar a palavra entra no sorteio (uma vez só). Sorteie o ganhador na tela da automação.", grupo: "seguidores", tipo: "Fluxo", pro: true, canais: ["instagram", "tiktok"], gatilho: "comentario",
+    filtros: F({ modo: "contem", palavras: ["participar"], repetir: "uma_vez", concurso: true }),
+    acoes: [{ tipo: "resposta_publica", textos: ["Você está participando! Boa sorte 🍀", "Inscrição feita! 🍀"] }, { tipo: "tag", tag: "concurso" }] },
+  { nome: "Venda pelos comentários de Reels", desc: "Comentou “preço”: recebe o produto com botão e, se responder, a equipe assume a conversa.", grupo: "vendas", tipo: "Fluxo", canais: ["instagram"], tiktok_obs: "A TikTok não permite mandar direct a partir de comentário.", gatilho: "comentario",
+    filtros: F({ modo: "contem", palavras: ["preço", "quanto", "valor"] }),
+    acoes: [{ tipo: "resposta_publica", textos: ["Te mandei os detalhes no direct!"] }, { tipo: "dm", texto: "Oi {{primeiro_nome}}! Aqui estão os detalhes. Quer que eu reserve para você?", botoes: [{ titulo: "Ver produto", url: "https://" }], respostas_rapidas: ["Quero reservar"] }, { tipo: "aguardar_resposta" }, { tipo: "humano" }] },
+  { nome: "Leve os seguidores para o WhatsApp", desc: "Quem comentar “whats” recebe o botão que abre a conversa no seu WhatsApp.", grupo: "vendas", tipo: "Fluxo", canais: ["instagram", "tiktok"], tiktok_obs: "No TikTok vai como resposta pública com o link.", gatilho: "comentario",
+    filtros: F({ modo: "contem", palavras: ["whats", "zap"] }),
+    acoes: [{ tipo: "resposta_publica", textos: ["Te mandei o link do WhatsApp no direct!"] }, { tipo: "dm", texto: "Oi {{primeiro_nome}}! Toque abaixo para falar com a gente no WhatsApp:", botoes: [{ titulo: "Abrir WhatsApp", url: "https://wa.me/55" }] }] },
+  { nome: "Ofertas nos Stories", desc: "Quem responder o story recebe um cupom no direct.", grupo: "vendas", tipo: "Fluxo", canais: ["instagram"], tiktok_obs: "A TikTok não permite.", gatilho: "story_resposta",
+    filtros: F({ repetir: "uma_vez" }),
+    acoes: [{ tipo: "dm", texto: "Oi {{primeiro_nome}}! Que bom que você curtiu 😍 Use o cupom STORY10 para ganhar 10% de desconto.", botoes: [{ titulo: "Usar o cupom", url: "https://" }] }, { tipo: "tag", tag: "cupom-story" }] },
+  { nome: "Comentário → conversa com a IA", desc: "A IA Muse escreve a primeira mensagem e continua o papo 24h.", grupo: "vendas", tipo: "Fluxo", pro: true, canais: ["instagram"], tiktok_obs: "No TikTok, só para contas parceiras.", gatilho: "comentario",
+    filtros: F(),
     acoes: [{ tipo: "resposta_publica", textos: ["Te respondi no direct!"] }, { tipo: "ativar_ia" }] },
+  { nome: "Colete e-mails e telefones", desc: "Pede o melhor e-mail ou WhatsApp, guarda a resposta na conversa e marca a pessoa como lead.", grupo: "contatos", tipo: "Fluxo", pro: true, canais: ["instagram"], tiktok_obs: "No TikTok, só para contas parceiras.", gatilho: "dm_palavra",
+    filtros: F({ modo: "contem", palavras: ["quero", "lista"] }),
+    acoes: [{ tipo: "dm", texto: "Oi {{primeiro_nome}}! Me passa seu melhor e-mail ou WhatsApp que eu te aviso primeiro 😉" }, { tipo: "aguardar_resposta" }, { tipo: "dm", texto: "Anotado! Obrigado, {{primeiro_nome}}." }, { tipo: "tag", tag: "lead" }] },
 ];
+
+// Galeria: abas por canal + grupos por objetivo. Clicar abre o editor já preenchido.
+function galeriaModelos(aoEscolher) {
+  let canal = "todos";
+  const corpo = h("div", { class: "galeria-corpo" });
+  const abas = h("div", { class: "seg", role: "group", "aria-label": "Canal dos modelos" });
+  function pintar() {
+    abas.replaceChildren(...[["todos", "Todos"], ["instagram", "Instagram"], ["tiktok", "TikTok"]].map(([k, t]) =>
+      h("button", { type: "button", "aria-pressed": String(canal === k), onclick: () => { canal = k; pintar(); } }, t)));
+    const lista = MODELOS_AUTO.filter((m) => canal === "todos" || m.canais.includes(canal) || (canal === "tiktok" && m.tiktok_obs));
+    corpo.replaceChildren(...Object.entries(GRUPOS_MODELO).map(([g, tit]) => {
+      const doGrupo = lista.filter((m) => m.grupo === g);
+      if (!doGrupo.length) return null;
+      return h("section", { class: "grupo-modelos" }, h("h3", {}, tit), h("div", { class: "modelos" }, doGrupo.map((m) => {
+        const indisponivel = canal === "tiktok" && !m.canais.includes("tiktok");
+        return h("button", { class: "modelo" + (indisponivel ? " indisp" : ""), type: "button", disabled: indisponivel, title: indisponivel ? m.tiktok_obs : "", onclick: () => aoEscolher(m) },
+          h("div", { class: "modelo-topo" }, h("strong", {}, m.nome), m.novo ? h("span", { class: "selo novo" }, "Novo") : null, m.pro ? h("span", { class: "selo pro" }, "PRO") : null),
+          h("span", {}, m.desc),
+          canal === "tiktok" && m.tiktok_obs ? h("span", { class: "obs" }, icone("alerta"), m.tiktok_obs) : null,
+          h("div", { class: "modelo-pe" }, h("span", { class: "tipo" }, icone(m.tipo === "Rápida" ? "raio" : "camadas"), m.tipo === "Rápida" ? "Automação rápida" : "Construtor de fluxo"),
+            h("span", { class: "canais" }, m.canais.map((c) => icone(c)))));
+      })));
+    }).filter(Boolean));
+  }
+  pintar();
+  return h("div", { class: "galeria" }, h("div", { class: "galeria-cab" }, h("h2", { class: "tit-secao" }, "Galeria de modelos"), abas), corpo);
+}
 
 /* ---------- Lista de automações (estilo ManyChat) ---------- */
 // Situação mostrada no selo: Ao vivo (ligada e com ações), Parado (desligada depois de já ter rodado) ou Rascunho.
 function situacaoAuto(a) {
+  const f = a.filtros || {}, agora = Date.now();
+  if (!a.ativa && f.ligar_na_agenda && f.ativar_em) return ["agendada", "Agendada"];
+  if (f.desativar_em && Date.parse(f.desativar_em) <= agora && (f.encerrada || a.ativa)) return ["encerrada", "Encerrada"];
+  if (a.ativa && a.gatilho === "comentario" && ["proximo", "legenda"].includes(f.escolha_posts) && !(f.posts || []).length) return ["aguardando", "Aguardando post"];
   if (a.ativa && a.acoes?.length) return ["ao_vivo", "Ao vivo"];
   if (!a.ativa && (a.execucoes || 0) > 0) return ["parado", "Parado"];
   return ["rascunho", "Rascunho"];
@@ -1869,6 +1978,14 @@ function situacaoAuto(a) {
 const seloSituacao = (a) => { const [k, t] = situacaoAuto(a); return h("span", { class: "situacao " + k }, k === "ao_vivo" ? h("span", { class: "pulso", "aria-hidden": "true" }) : null, t); };
 const TEXTO_GATILHO = { comentario: "Comentou em", dm_palavra: "Mandou no direct", dm_qualquer: "Mandou qualquer mensagem no direct", story_resposta: "Respondeu um story", mencao_story: "Mencionou a conta num story" };
 
+// "liga 20/12 09:00 · desliga 22/12 23:59" (vazio quando não tem agenda)
+function textoAgenda(f) {
+  if (!f) return "";
+  const p = [];
+  if (f.ativar_em) p.push((Date.parse(f.ativar_em) > Date.now() ? "liga " : "ligou ") + fmtDataHora(f.ativar_em));
+  if (f.desativar_em) p.push((Date.parse(f.desativar_em) > Date.now() ? "desliga " : "desligou ") + fmtDataHora(f.desativar_em));
+  return p.join(" · ");
+}
 // Linha "O usuário comenta em [capa] post…" com as capas dos posts escolhidos
 function linhaGatilho(a, posts) {
   const conta = estado.contas.find((c) => c.id === a.conta_id);
@@ -1878,8 +1995,11 @@ function linhaGatilho(a, posts) {
     if (ids.length) {
       ids.slice(0, 3).forEach((idp) => partes.push(miniCapa(posts.find((p) => p.external_id === idp), "peq")));
       partes.push(h("span", {}, ids.length > 3 ? `+${ids.length - 3} posts` : ids.length === 1 ? "um post específico" : `${ids.length} posts`));
-    } else partes.push(h("span", {}, "qualquer post ou reel"));
+    } else partes.push(h("span", {}, a.filtros?.escolha_posts === "proximo" ? "o próximo post publicado" : a.filtros?.escolha_posts === "legenda" ? `posts com “${a.filtros.legenda_contem || ""}” na legenda` : "qualquer post ou reel"));
+    if (ids.length && a.filtros?.escolha_posts === "legenda") partes.push(h("span", { class: "pal" }, `· código “${a.filtros.legenda_contem || ""}”`));
   }
+  const ag = textoAgenda(a.filtros);
+  if (ag) partes.push(h("span", { class: "dica" }, "· " + ag));
   const pal = a.filtros?.palavras || [];
   if (["comentario", "dm_palavra"].includes(a.gatilho) && a.filtros?.modo !== "qualquer" && pal.length) partes.push(h("span", { class: "pal" }, "com “" + pal.slice(0, 3).join("”, “") + "”" + (pal.length > 3 ? "…" : "")));
   if (conta && conta.id !== perfilAtivo()?.id) partes.push(h("span", { class: "dica" }, "· " + (conta.username ? "@" + conta.username : conta.nome)));
@@ -1906,7 +2026,7 @@ async function telaAutomacoes(el) {
     const filtradas = lista.filter((a) => (!t || a.nome.toLowerCase().includes(t)) && (!ui.situacao || situacaoAuto(a)[0] === ui.situacao));
     const aoVivo = lista.filter((a) => situacaoAuto(a)[0] === "ao_vivo").length;
     contador.textContent = `${fmtNum(lista.length)} ${lista.length === 1 ? "automação" : "automações"} · ${fmtNum(aoVivo)} ao vivo`;
-    if (!lista.length) return corpoLista.replaceChildren(h("div", { class: "painel vazio" }, icone("raio"), h("h3", {}, "Nenhuma automação ainda"), h("p", {}, "Comece por um modelo abaixo. Em 1 minuto todo comentário já vira conversa no direct.")));
+    if (!lista.length) return corpoLista.replaceChildren(h("div", { class: "painel vazio" }, icone("raio"), h("h3", {}, "Nenhuma automação ainda"), h("p", {}, "Comece por um modelo da galeria abaixo. Em 1 minuto todo comentário já vira conversa no direct.")));
     const cab = h("div", { class: "lin-auto cab", role: "row" }, h("span", { role: "columnheader" }, "Nome"), h("span", { role: "columnheader" }, "Execuções"), h("span", { role: "columnheader" }, "Modificado"), h("span", { role: "columnheader", class: "sr" }, "Ações"));
     const linhas = filtradas.map((a) => {
       const idx = todas.indexOf(a);
@@ -1918,7 +2038,8 @@ async function telaAutomacoes(el) {
         h("span", { class: "quando", role: "cell", "data-rot": "Modificado", title: fmtDataHora(a.atualizado_em || a.criado_em) }, fmtRelativo(a.atualizado_em || a.criado_em)),
         h("div", { class: "acoes-lin", role: "cell", onclick: parar },
           h("label", { class: "chave", title: a.ativa ? "Ligada: clique para pausar" : "Pausada: clique para ligar" }, h("input", { type: "checkbox", checked: a.ativa, "aria-label": (a.ativa ? "Pausar " : "Ligar ") + a.nome, onchange: async (e) => {
-            try { await API.salvarAutomacao({ ...a, ativa: e.target.checked }); a.ativa = e.target.checked; toast(a.ativa ? "Automação ao vivo." : "Automação pausada."); pintarLista(); } catch (er) { e.target.checked = !e.target.checked; toast(er.message, "erro"); }
+            const f2 = { ...(a.filtros || {}) }; delete f2.ligar_na_agenda; delete f2.encerrada;
+            try { await API.salvarAutomacao({ ...a, ativa: e.target.checked, filtros: f2 }); a.ativa = e.target.checked; a.filtros = f2; toast(a.ativa ? "Automação ao vivo." : "Automação pausada."); pintarLista(); } catch (er) { e.target.checked = !e.target.checked; toast(er.message, "erro"); }
           } }), h("span", { class: "trilho" })),
           h("button", { class: "btn peq icone fantasma", "aria-label": "Subir prioridade", title: "Subir prioridade", disabled: idx === 0, onclick: () => trocarPrioridade(idx, -1) }, icone("cima")),
           h("button", { class: "btn peq icone fantasma", "aria-label": "Descer prioridade", title: "Descer prioridade", disabled: idx === todas.length - 1, onclick: () => trocarPrioridade(idx, 1) }, icone("baixo")),
@@ -1929,15 +2050,18 @@ async function telaAutomacoes(el) {
 
   const busca = h("input", { class: "input", type: "search", placeholder: "Buscar automação", "aria-label": "Buscar automação", oninput: (e) => { ui.busca = e.target.value; pintarLista(); } });
   const filtro = h("select", { class: "input", "aria-label": "Filtrar por situação", onchange: (e) => { ui.situacao = e.target.value; pintarLista(); } },
-    [["", "Todas as situações"], ["ao_vivo", "Ao vivo"], ["parado", "Parado"], ["rascunho", "Rascunho"]].map(([v, t]) => h("option", { value: v }, t)));
-  const modelos = h("details", { class: "bloco-modelos", open: visiveis().length === 0 },
-    h("summary", {}, "Começar de um modelo"),
-    h("div", { class: "modelos" }, MODELOS_AUTO.map((m) => h("button", { class: "modelo", type: "button", onclick: () => editorAutomacao({ ...structuredClone(m), nome: m.nome, ativa: true, conta_id: perfil?.id || null, prioridade: 100 }, salvo) },
-      h("strong", {}, m.nome), h("span", {}, m.desc)))));
+    [["", "Todas as situações"], ["ao_vivo", "Ao vivo"], ["agendada", "Agendada"], ["aguardando", "Aguardando post"], ["encerrada", "Encerrada"], ["parado", "Parado"], ["rascunho", "Rascunho"]].map(([v, t]) => h("option", { value: v }, t)));
+  const usarModelo = (m) => {
+    const { desc, grupo, tipo, pro, novo, canais, tiktok_obs, ...base } = structuredClone(m);
+    if (["proximo", "legenda"].includes(base.filtros.escolha_posts)) base.filtros.desde = new Date().toISOString();
+    editorAutomacao({ ...base, ativa: true, conta_id: perfil?.id || null, prioridade: 100 }, salvo);
+  };
+  const modelos = galeriaModelos(usarModelo);
   el.replaceChildren(h("div", { class: "conteudo" },
     h("div", { class: "cab-tela" },
       h("div", { style: "flex:1 1 280px;display:grid;gap:2px" }, h("h2", { class: "tit-secao" }, "Minhas automações"),
         h("p", { class: "dica" }, perfil ? `Mostrando as automações de @${perfil.username || perfil.nome} e as que valem para todos os perfis.` : "A primeira que combinar com o evento, na ordem da lista, é executada.")),
+      h("button", { class: "btn", onclick: () => modelos.scrollIntoView({ behavior: "smooth" }) }, icone("camadas"), "Modelos"),
       h("button", { class: "btn primario", onclick: () => editorAutomacao(novaBase(), salvo) }, icone("mais"), "Nova automação")),
     h("div", { class: "barra-auto" }, h("div", { class: "busca-auto" }, icone("busca"), busca), filtro, contador),
     corpoLista, modelos));
@@ -1970,7 +2094,8 @@ async function telaDetalheAutomacao(el, id) {
 
   const btnLigar = h("button", { class: "btn" + (a.ativa ? "" : " primario"), type: "button", onclick: async () => {
     btnLigar.disabled = true;
-    try { await API.salvarAutomacao({ ...a, ativa: !a.ativa }); toast(a.ativa ? "Automação interrompida." : "Automação ao vivo."); recarregar(); }
+    const f2 = { ...(a.filtros || {}) }; delete f2.ligar_na_agenda; delete f2.encerrada;
+    try { await API.salvarAutomacao({ ...a, ativa: !a.ativa, filtros: f2 }); toast(a.ativa ? "Automação interrompida." : "Automação ao vivo."); recarregar(); }
     catch (e) { toast(e.message, "erro"); btnLigar.disabled = false; }
   } }, a.ativa ? "Interromper" : "Colocar ao vivo");
 
@@ -1989,10 +2114,29 @@ async function telaDetalheAutomacao(el, id) {
       h("a", { class: "btn fantasma icone", href: "#automacoes", "aria-label": "Voltar para automações", title: "Voltar" }, icone("voltar")),
       h("h2", {}, a.nome), seloSituacao(a),
       h("div", { class: "det-acoes" },
+        a.filtros?.concurso ? h("button", { class: "btn", type: "button", onclick: () => sortearGanhador(a) }, icone("brilho"), "Sortear ganhador") : null,
         h("button", { class: "btn", type: "button", onclick: () => editorAutomacao(structuredClone(a), recarregar) }, "Editar"), btnLigar)),
     h("div", { class: "det-auto" },
       h("aside", { class: "fluxo", "aria-label": "Como a automação funciona" }, fluxoAuto(a, posts)),
       h("section", { class: "det-dir" }, abas, area))));
+}
+
+// Concurso: sorteia, entre as pessoas que entraram (execução ok), um ganhador. Sorteio com crypto, no navegador.
+async function sortearGanhador(a) {
+  try {
+    const participantes = await API.participantes(estado.ws.id, a.id);
+    if (!participantes.length) return toast("Ninguém participou ainda.", "erro");
+    const n = new Uint32Array(1); crypto.getRandomValues(n);
+    const g = participantes[n[0] % participantes.length];
+    const fechar = () => veu.remove();
+    const veu = h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": "Ganhador", onmousedown: (e) => { if (e.target === veu) fechar(); } },
+      h("form", { onsubmit: (e) => { e.preventDefault(); fechar(); } },
+        h("h2", {}, "Ganhador do sorteio"),
+        h("div", { class: "ganhador" }, avatar(g), h("div", {}, h("strong", {}, g.nome || (g.username ? "@" + g.username : "Participante")), g.username ? h("small", {}, "@" + g.username) : null)),
+        h("p", { class: "dica" }, `Sorteado entre ${fmtNum(participantes.length)} ${participantes.length === 1 ? "participante" : "participantes"} em ${fmtDataHora(new Date().toISOString())}.`),
+        h("div", { style: "display:flex;gap:8px;justify-content:flex-end" }, h("button", { class: "btn", type: "button", onclick: () => { fechar(); sortearGanhador(a); } }, "Sortear de novo"), h("button", { class: "btn primario", type: "submit" }, "Fechar"))));
+    document.body.append(veu);
+  } catch (e) { toast(e.message, "erro"); }
 }
 
 // Coluna da esquerda: Quando → E esse comentário tem → Eles recebem
@@ -2003,7 +2147,8 @@ function fluxoAuto(a, posts) {
   if (comentario) {
     const ids = a.filtros?.posts || [];
     blocos.push(passo("Quando alguém faz um comentário",
-      h("p", { class: "passo-txt" }, ids.length ? (ids.length === 1 ? "Em uma publicação ou reel específico" : `Em ${ids.length} publicações escolhidas`) : "Em qualquer publicação ou reel"),
+      h("p", { class: "passo-txt" }, a.filtros?.escolha_posts === "proximo" ? (ids.length ? "No próximo post (já publicado)" : "No próximo post que for ao ar (aguardando)") : a.filtros?.escolha_posts === "legenda" ? `Nos posts com “${a.filtros.legenda_contem || ""}” na legenda` : ids.length ? (ids.length === 1 ? "Em uma publicação ou reel específico" : `Em ${ids.length} publicações escolhidas`) : "Em qualquer publicação ou reel"),
+      textoAgenda(a.filtros) ? h("p", { class: "dica" }, "Agenda: " + textoAgenda(a.filtros)) : null,
       ids.length ? h("div", { class: "capas" }, ids.slice(0, 6).map((idp) => miniCapa(posts.find((p) => p.external_id === idp))), ids.length > 6 ? h("span", { class: "dica" }, `+${ids.length - 6}`) : null) : null));
   } else blocos.push(passo("Quando", h("p", { class: "passo-txt" }, TEXTO_GATILHO[a.gatilho] || GATILHOS[a.gatilho]?.[1])));
   if (["comentario", "dm_palavra"].includes(a.gatilho)) {
@@ -2158,6 +2303,8 @@ function campoChips(valores, placeholder, rotulo) {
 function editorAutomacao(inicial, aoSalvar) {
   const a = inicial || { nome: "", ativa: true, conta_id: null, gatilho: "comentario", filtros: { modo: "qualquer", palavras: [], posts: [], repetir: "sempre" }, acoes: [], prioridade: 100 };
   a.filtros = { modo: "qualquer", palavras: [], posts: [], repetir: "sempre", ...(a.filtros || {}) };
+  if (!a.filtros.escolha_posts) a.filtros.escolha_posts = a.filtros.posts.length ? "especificos" : "qualquer";
+  a.filtros.posts = a.filtros.posts.filter((x) => x !== "aguardando");
   a.workspace_id = estado.ws.id;
   const veu = h("div", { class: "veu", onclick: (e) => { if (e.target === veu) fechar(); } });
   const fechar = () => { veu.remove(); document.removeEventListener("keydown", esc); };
@@ -2165,7 +2312,7 @@ function editorAutomacao(inicial, aoSalvar) {
   document.addEventListener("keydown", esc);
 
   // Posts da conta para o seletor (carrega uma vez por conta escolhida)
-  let especifico = a.filtros.posts.length > 0, cachePosts = null, cacheConta = undefined;
+  let especifico = a.filtros.escolha_posts === "especificos", cachePosts = null, cacheConta = undefined;
   async function postsDaConta() {
     if (cachePosts && cacheConta === a.conta_id) return cachePosts;
     cachePosts = await API.posts(estado.ws.id, a.conta_id || null); cacheConta = a.conta_id;
@@ -2218,7 +2365,7 @@ function editorAutomacao(inicial, aoSalvar) {
       h("footer", {}, contador,
         h("button", { class: "btn", type: "button", onclick: fecharSel }, "Cancelar"),
         h("button", { class: "btn primario", type: "button", onclick: () => {
-          a.filtros.posts = [...escolhidos]; especifico = a.filtros.posts.length > 0 || especifico;
+          a.filtros.posts = [...escolhidos]; especifico = true; a.filtros.escolha_posts = "especificos";
           fecharSel(); pintarForm(); pintarPrevia();
         } }, "Usar estes posts"))));
     document.body.append(modal);
@@ -2227,18 +2374,55 @@ function editorAutomacao(inicial, aoSalvar) {
     postsDaConta().then((l) => { pintarGrade(l); buscaInp.focus(); }).catch((e) => falhou(grade, e, () => abrirSeletorPosts()));
   }
   function seletorPosts() {
-    const marcar = (v) => { especifico = v; if (!v) a.filtros.posts = []; pintarForm(); pintarPrevia(); if (v && !a.filtros.posts.length) abrirSeletorPosts(); };
-    const seg = h("div", { class: "seg", role: "group", "aria-label": "Em quais posts" },
-      h("button", { type: "button", "aria-pressed": String(!especifico), onclick: () => marcar(false) }, "Qualquer post ou reel"),
-      h("button", { type: "button", "aria-pressed": String(especifico), onclick: () => marcar(true) }, "Posts específicos"));
-    if (!especifico) return h("div", { class: "escolha-posts" }, seg, h("span", { class: "dica" }, "Dispara em todos os posts e reels, inclusive nos que forem publicados depois."));
+    const esc = a.filtros.escolha_posts;
+    const marcar = (v) => {
+      if (v === esc) return;
+      a.filtros.escolha_posts = v; especifico = v === "especificos"; a.filtros.posts = [];
+      if (v === "proximo" || v === "legenda") a.filtros.desde = new Date().toISOString(); else delete a.filtros.desde;
+      pintarForm(); pintarPrevia(); if (v === "especificos") abrirSeletorPosts();
+    };
+    const seg = h("div", { class: "seg seg-4", role: "group", "aria-label": "Em quais posts" },
+      [["qualquer", "Qualquer post ou reel"], ["especificos", "Posts específicos"], ["proximo", "Próximo post"], ["legenda", "Código na legenda"]].map(([k, t]) =>
+        h("button", { type: "button", "aria-pressed": String(esc === k), onclick: () => marcar(k) }, t)));
+    const ligados = () => h("div", { class: "posts-escolhidos" }, a.filtros.posts.map((id) => miniPost(id)));
+    if (a.filtros.posts.length && (!cachePosts || cacheConta !== a.conta_id)) postsDaConta().then(() => { pintarForm(); pintarPrevia(); }).catch(() => {});
+    if (esc === "qualquer") return h("div", { class: "escolha-posts" }, seg, h("span", { class: "dica" }, "Dispara em todos os posts e reels, inclusive nos que forem publicados depois."));
+    if (esc === "proximo") {
+      const esperarOutro = h("button", { class: "btn peq", type: "button", onclick: () => { a.filtros.posts = []; a.filtros.desde = new Date().toISOString(); pintarForm(); pintarPrevia(); } }, icone("trocar"), "Esperar o próximo de novo");
+      return h("div", { class: "escolha-posts" }, seg,
+        a.filtros.posts.length
+          ? h("div", { class: "aviso ok" }, icone("check"), h("span", {}, "Ligada ao post publicado depois de " + fmtDataHora(a.filtros.desde || a.criado_em) + ". Só os comentários nele disparam a automação."))
+          : h("div", { class: "aviso info" }, icone("relogio"), h("span", {}, "Agende o post no Meta Business Suite (ou publique pelo app). Assim que o próximo post ou reel desta conta for ao ar, a automação passa a valer só nele. O Samps Flow confere a cada minuto.")),
+        a.filtros.posts.length ? ligados() : null, a.filtros.posts.length ? esperarOutro : null,
+        a.conta_id ? null : h("span", { class: "dica erro-txt" }, "Escolha a conta do Instagram acima: o próximo post é dela."));
+    }
+    if (esc === "legenda") {
+      const cod = h("input", { class: "input", maxlength: 40, value: a.filtros.legenda_contem || "", placeholder: "ex.: #oferta ou [link]", "aria-label": "Código na legenda", oninput: (e) => (a.filtros.legenda_contem = e.target.value.trim()) });
+      return h("div", { class: "escolha-posts" }, seg,
+        h("label", { class: "campo" }, "Código que vai na legenda", cod),
+        h("span", { class: "dica" }, "Coloque este código na legenda dos posts que você agendar no Meta Business Suite. Todo post publicado com ele depois de agora entra nesta automação sozinho."),
+        a.filtros.posts.length ? h("span", { class: "dica" }, `${a.filtros.posts.length} ${a.filtros.posts.length === 1 ? "post já entrou" : "posts já entraram"}:`) : null,
+        a.filtros.posts.length ? ligados() : null);
+    }
     const lista = h("div", { class: "posts-escolhidos" },
       a.filtros.posts.map((id) => miniPost(id, () => { a.filtros.posts = a.filtros.posts.filter((x) => x !== id); pintarForm(); pintarPrevia(); })),
       h("button", { class: "btn peq", type: "button", onclick: abrirSeletorPosts }, icone("imagem"), a.filtros.posts.length ? "Trocar posts" : "Escolher posts"));
-    // Carrega as capas se ainda não estiverem em memória
-    if (a.filtros.posts.length && (!cachePosts || cacheConta !== a.conta_id)) postsDaConta().then(() => { pintarForm(); pintarPrevia(); }).catch(() => {});
     return h("div", { class: "escolha-posts" }, seg, lista,
       h("span", { class: "dica" }, a.filtros.posts.length ? "Só os comentários nestes posts disparam a automação." : "Escolha pelo menos um post."));
+  }
+
+  // Agenda: ligar e desligar sozinha em data e hora certas (horário deste computador)
+  function campoAgenda() {
+    const paraLocal = (iso) => { if (!iso) return ""; const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+    const deLocal = (v) => (v ? new Date(v).toISOString() : undefined);
+    const ligada = !!(a.filtros.ativar_em || a.filtros.desativar_em || a._agenda);
+    const chk = h("input", { type: "checkbox", checked: ligada, onchange: (e) => { a._agenda = e.target.checked; if (!e.target.checked) { delete a.filtros.ativar_em; delete a.filtros.desativar_em; } pintarForm(); } });
+    const ini = h("input", { class: "input", type: "datetime-local", value: paraLocal(a.filtros.ativar_em), onchange: (e) => { a.filtros.ativar_em = deLocal(e.target.value); if (!a.filtros.ativar_em) delete a.filtros.ativar_em; } });
+    const fim = h("input", { class: "input", type: "datetime-local", value: paraLocal(a.filtros.desativar_em), onchange: (e) => { a.filtros.desativar_em = deLocal(e.target.value); if (!a.filtros.desativar_em) delete a.filtros.desativar_em; } });
+    return h("div", { class: "grade", style: "gap:var(--e2)" },
+      h("label", { class: "linha-chk" }, chk, h("span", {}, "Ligar e desligar sozinha em datas certas")),
+      ligada ? h("div", { class: "linha-campos" }, h("label", { class: "campo" }, "Liga em (vazio = agora)", ini), h("label", { class: "campo" }, "Desliga em (vazio = nunca)", fim)) : null,
+      ligada ? h("span", { class: "dica" }, "Ótimo para combinar com o post agendado: a automação liga na hora em que o post vai ao ar e desliga quando a promoção acabar.") : null);
   }
 
   const corpo = h("div", { class: "gaveta-corpo com-previa" });
@@ -2252,6 +2436,8 @@ function editorAutomacao(inicial, aoSalvar) {
     if (a.gatilho === "comentario") {
       const ex = a.filtros.modo !== "qualquer" && a.filtros.palavras[0] ? a.filtros.palavras[0] : "amei, quanto custa?";
       if (a.filtros.posts.length) itens.push(h("div", { class: "previa-post" }, miniPost(a.filtros.posts[0]), a.filtros.posts.length > 1 ? `No post escolhido (e mais ${a.filtros.posts.length - 1})` : "No post escolhido"));
+      else if (a.filtros.escolha_posts === "proximo") itens.push(h("div", { class: "previa-coment" }, "No próximo post que for ao ar"));
+      else if (a.filtros.escolha_posts === "legenda") itens.push(h("div", { class: "previa-coment" }, `Nos posts com “${a.filtros.legenda_contem || "código"}” na legenda`));
       itens.push(h("div", { class: "previa-coment" }, `Comentou no post: “${ex}”`));
       const pub = a.acoes.find((x) => x.tipo === "resposta_publica");
       if (pub?.textos?.[0]) itens.push(h("div", { class: "previa-coment", style: "border-style:solid" }, `Sua resposta pública: “${pub.textos[0]}”`));
@@ -2273,7 +2459,7 @@ function editorAutomacao(inicial, aoSalvar) {
 
   function pintarForm() {
     const nome = h("input", { class: "input", value: a.nome, maxlength: 80, required: true, placeholder: "Ex.: Comentou ‘eu quero’ no post do lançamento", oninput: (e) => (a.nome = e.target.value) });
-    const conta = h("select", { class: "input", onchange: (e) => { a.conta_id = e.target.value || null; if (a.filtros.posts.length) { a.filtros.posts = []; toast("Escolha os posts de novo para esta conta."); } pintarForm(); pintarPrevia(); } },
+    const conta = h("select", { class: "input", onchange: (e) => { a.conta_id = e.target.value || null; if (a.filtros.posts.length) { a.filtros.posts = []; toast(a.filtros.escolha_posts === "especificos" ? "Escolha os posts de novo para esta conta." : "A automação vai esperar o post desta conta."); } pintarForm(); pintarPrevia(); } },
       h("option", { value: "" }, "Todas as contas do cliente"),
       estado.contas.map((c) => h("option", { value: c.id, selected: a.conta_id === c.id ? true : false }, `${PLAT[c.plataforma]} · ${c.username ? "@" + c.username : c.nome}`)));
     const gatilhos = h("div", { class: "opcoes-gatilho", role: "radiogroup", "aria-label": "Gatilho" }, Object.entries(GATILHOS).map(([k, [t, d]]) =>
@@ -2282,7 +2468,7 @@ function editorAutomacao(inicial, aoSalvar) {
         // Resposta no post e escolha de posts só existem para comentário
         if (k !== "comentario") {
           const tinha = a.acoes.some((x) => x.tipo === "resposta_publica");
-          a.acoes = a.acoes.filter((x) => x.tipo !== "resposta_publica"); a.filtros.posts = []; especifico = false;
+          a.acoes = a.acoes.filter((x) => x.tipo !== "resposta_publica"); a.filtros.posts = []; a.filtros.escolha_posts = "qualquer"; especifico = false;
           if (tinha) toast("“Responder o comentário” saiu: este gatilho começa no direct. Para palavra em comentário, use Comentário em post.");
         }
         pintarForm(); pintarPrevia(); } }), h("span", {}, h("strong", {}, t), d))));
@@ -2314,7 +2500,8 @@ function editorAutomacao(inicial, aoSalvar) {
           h("label", { class: "campo" }, "Quantas vezes a mesma pessoa recebe", repetir,
             h("span", { class: "dica" }, "O mesmo comentário nunca recebe duas vezes, e as travas anti-bloqueio continuam valendo.")),
           a.filtros.repetir === "intervalo" ? h("label", { class: "campo" }, "Intervalo (horas)", intervalo) : null)),
-      h("div", { class: "etapa" }, h("div", { class: "etapa-tit" }, h("b", {}, "3"), "O que fazer, em ordem"),
+      h("div", { class: "etapa" }, h("div", { class: "etapa-tit" }, h("b", {}, "3"), "Agendar"), campoAgenda()),
+      h("div", { class: "etapa" }, h("div", { class: "etapa-tit" }, h("b", {}, "4"), "O que fazer, em ordem"),
         a.gatilho === "comentario" ? h("div", { class: "aviso" }, icone("alerta"), h("span", {}, "Regra da Meta: depois de um comentário só cabe 1 mensagem no direct até a pessoa responder. Use “Esperar a pessoa responder” antes das próximas mensagens (com um botão de resposta rápida, como “Quero!”).")) : null,
         listaAcoes,
         h("div", { class: "add-acoes" }, Object.entries(ACOES).filter(([k]) => a.gatilho === "comentario" || k !== "resposta_publica").map(([k, [t, ic]]) =>
@@ -2367,7 +2554,11 @@ function editorAutomacao(inicial, aoSalvar) {
 
   async function salvar() {
     veu.querySelectorAll(".chips").forEach((b) => b.confirmar?.()); // palavra digitada sem apertar Enter
-    if (a.gatilho !== "comentario") { a.acoes = a.acoes.filter((x) => x.tipo !== "resposta_publica"); a.filtros.posts = []; }
+    if (a.gatilho !== "comentario") { a.acoes = a.acoes.filter((x) => x.tipo !== "resposta_publica"); a.filtros.posts = []; a.filtros.escolha_posts = "qualquer"; }
+    delete a._agenda;
+    if (a.gatilho === "comentario" && a.filtros.escolha_posts === "proximo" && !a.conta_id) return toast("Escolha a conta do Instagram: o próximo post é dela.", "erro");
+    if (a.gatilho === "comentario" && a.filtros.escolha_posts === "legenda" && (a.filtros.legenda_contem || "").length < 2) return toast("Escreva o código que vai na legenda (pelo menos 2 caracteres).", "erro");
+    if (a.filtros.ativar_em && a.filtros.desativar_em && Date.parse(a.filtros.desativar_em) <= Date.parse(a.filtros.ativar_em)) return toast("A hora de desligar precisa ser depois da hora de ligar.", "erro");
     if (a.nome.trim().length < 2) return toast("Dê um nome à automação.", "erro");
     if (a.gatilho === "comentario" && especifico && !a.filtros.posts.length) return toast("Escolha pelo menos um post, ou marque Qualquer post ou reel.", "erro");
     if (!a.acoes.length) return toast("Adicione pelo menos uma ação.", "erro");
@@ -2375,8 +2566,14 @@ function editorAutomacao(inicial, aoSalvar) {
     if (a.acoes.some((x) => x.tipo === "dm" && (x.botoes || []).some((b) => !b.titulo || !/^https:\/\/\S+\.\S+/.test(b.url)))) return toast("Cada botão precisa de texto e de um link https válido.", "erro");
     if (a.gatilho === "dm_palavra" && !a.filtros.palavras.length) return toast("Informe ao menos uma palavra-chave.", "erro");
     if (a.filtros.modo !== "qualquer" && a.gatilho === "comentario" && !a.filtros.palavras.length) return toast("Informe as palavras ou escolha ‘Qualquer comentário’.", "erro");
+    // Agenda: o motor só olha "ativa". Com hora de ligar no futuro, salva desligada e marca para a
+    // varredura ligar na hora certa (a cada 10 s). Desligar no fim também é feito pela varredura.
+    delete a.filtros.encerrada;
+    if (a.filtros.ativar_em && Date.parse(a.filtros.ativar_em) > Date.now() && (a.ativa || a.filtros.ligar_na_agenda)) { a.ativa = false; a.filtros.ligar_na_agenda = true; }
+    else delete a.filtros.ligar_na_agenda;
+    if (a.filtros.desativar_em && Date.parse(a.filtros.desativar_em) <= Date.now()) return toast("A hora de desligar já passou.", "erro");
     btnSalvar.disabled = true;
-    try { await API.salvarAutomacao(a); toast("Automação salva."); fechar(); aoSalvar(); }
+    try { await API.salvarAutomacao(a); toast(a.filtros.ligar_na_agenda ? "Automação agendada. Ela liga sozinha em " + fmtDataHora(a.filtros.ativar_em) + "." : "Automação salva."); fechar(); aoSalvar(); }
     catch (e) { toast(e.message, "erro"); } finally { btnSalvar.disabled = false; }
   }
   const btnSalvar = h("button", { class: "btn primario", type: "button", onclick: salvar }, "Salvar automação");
