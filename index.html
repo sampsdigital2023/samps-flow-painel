@@ -263,8 +263,11 @@ tr:last-child td{border-bottom:0}
 .modelo{display:grid;gap:6px;text-align:left;padding:var(--e3) var(--e4);border:1px dashed var(--linha-forte);border-radius:var(--r);background:transparent;cursor:pointer;transition:border-color var(--t),background var(--t)}
 .modelo:disabled{opacity:.5;cursor:not-allowed}
 .modelo-topo{display:flex;align-items:flex-start;gap:6px}
+.ao-vivo-dica{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;color:var(--texto-2)}
+.ponto-vivo{width:8px;height:8px;border-radius:50%;background:#16a34a;animation:pulsoVivo 1.6s ease-in-out infinite}
+@keyframes pulsoVivo{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.ponto-vivo{animation:none}}
 .modelo-topo strong{flex:1}
-.modelo .selo.pro{background:var(--tinta);color:var(--superficie);font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;letter-spacing:.04em}
 .modelo .selo.novo{background:var(--primaria);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px}
 .modelo .obs{display:flex;gap:6px;align-items:flex-start;font-size:12px;color:var(--ambar)}
 .modelo .obs .i{width:14px;height:14px;flex:none;margin-top:1px}
@@ -830,13 +833,23 @@ function criarApiReal() {
     async sair() { await sb.auth.signOut(); },
     async recuperar(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
     async novaSenha(senha) { ok(await sb.auth.updateUser({ password: senha })); },
-    // Entrar com Facebook (Supabase Auth). A volta cai nesta mesma página.
-    async entrarCom(provedor) { ok(await sb.auth.signInWithOAuth({ provider: provedor, options: { redirectTo: location.origin + location.pathname } })); },
+    // Entrar com Facebook: rota própria (login-facebook), que pede só o perfil público.
+    // O provedor Facebook do Supabase pedia "email" e a Meta recusava ("Invalid Scopes: email").
+    async entrarCom(provedor) {
+      if (provedor === "facebook") { location.href = `${CFG.supabaseUrl}/functions/v1/samps-flow/login-facebook?acao=entrar&voltar=${encodeURIComponent(location.origin + location.pathname)}`; return; }
+      ok(await sb.auth.signInWithOAuth({ provider: provedor, options: { redirectTo: location.origin + location.pathname } }));
+    },
+    // Volta do Facebook: troca o código de uso único por sessão (link mágico gerado no servidor, sem e-mail).
+    async entrarComTokenFacebook(tokenHash) { ok(await sb.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" })); },
+    async facebookLigado() { const u = ok(await sb.auth.getUser()).user; return u?.app_metadata?.facebook_id ? { nome: u.app_metadata.facebook_nome || "Perfil do Facebook" } : null; },
+    async ligarFacebook() { const r = await fn("login-facebook", { acao: "ligar", voltar: location.origin + location.pathname }); location.href = r.url; },
+    async desligarFacebook() { await fn("login-facebook", { acao: "desligar" }); await sb.auth.refreshSession().catch(() => {}); },
     // Quais provedores estão ligados no Supabase (Authentication > Providers). Endpoint público.
+    // O Facebook não depende mais do Supabase: está sempre disponível (rota própria).
     async provedoresAtivos() {
       const r = await fetch(`${CFG.supabaseUrl}/auth/v1/settings`, { headers: { apikey: CFG.supabaseAnonKey } });
       if (!r.ok) throw new Error("HTTP " + r.status);
-      return (await r.json()).external || {};
+      return { ...((await r.json()).external || {}), facebook: true };
     },
     async identidades() { return ok(await sb.auth.getUserIdentities()).identities || []; },
     async vincular(provedor) { ok(await sb.auth.linkIdentity({ provider: provedor, options: { redirectTo: location.origin + location.pathname } })); },
@@ -943,6 +956,7 @@ function criarApiReal() {
 }
 
 /* ---------- Dados de demonstração ---------- */
+let demoFacebook = null;
 let demoIdentidades = [{ identity_id: "demo-email", provider: "email", identity_data: { email: "demo@sampsflow.com.br" } }];
 function criarApiDemo() {
   const agora = Date.now(), min = 60_000, hora = 3600_000;
@@ -1046,6 +1060,10 @@ function criarApiDemo() {
     async recuperar() { await espera(); }, async novaSenha() { await espera(); },
     async entrarCom(provedor) { await espera(); try { sessionStorage.setItem("samps-demo-sessao", "demo+" + provedor + "@sampsflow.com.br"); } catch (_) {} },
     async provedoresAtivos() { return { email: true, google: true, apple: true, facebook: true }; },
+    async entrarComTokenFacebook() { await espera(); },
+    async facebookLigado() { return demoFacebook; },
+    async ligarFacebook() { await espera(); demoFacebook = { nome: "Seu perfil do Facebook" }; },
+    async desligarFacebook() { await espera(); demoFacebook = null; },
     async identidades() { return demoIdentidades; },
     async vincular(provedor) { await espera(); demoIdentidades.push({ identity_id: "demo-" + provedor, provider: provedor, identity_data: { email: "voce@" + provedor + ".com" } }); },
     async desvincular(i) { await espera(); demoIdentidades = demoIdentidades.filter((x) => x.identity_id !== i.identity_id); },
@@ -1215,9 +1233,15 @@ async function iniciar() {
     API = criarApiReal();
     API.onAuth((ev) => { if (ev === "SIGNED_OUT") renderLogin(); if (ev === "PASSWORD_RECOVERY") renderNovaSenha(); });
   }
+  if (RETORNO_FB?.token) {
+    try { await API.entrarComTokenFacebook(RETORNO_FB.token); }
+    catch (e) { RETORNO_FB.erro = "Não foi possível entrar com o Facebook: " + e.message; }
+  }
   const s = await API.sessao();
   if (!s) return renderLogin();
   await carregarWorkspaces();
+  if (RETORNO_FB?.ligado) { toast("Facebook ligado. Agora você também entra com ele."); modalContasAcesso(); }
+  else if (RETORNO_FB?.erro && !RETORNO_FB.mostrado) { RETORNO_FB.mostrado = true; toast(RETORNO_FB.erro, "erro"); }
 }
 
 async function carregarWorkspaces() {
@@ -1261,6 +1285,14 @@ function msgErroOAuth(m) {
 const ERRO_OAUTH_INICIAL = (() => {
   const p = new URLSearchParams((location.hash.startsWith("#error") ? location.hash.slice(1) : "") || location.search.slice(1));
   const d = p.get("error_description"); return d ? d.replace(/\+/g, " ") : "";
+})();
+
+// Volta do "Entrar com Facebook" / "Ligar Facebook": #fb_token=… | #fb_ligado=1 | #fb_erro=…
+const RETORNO_FB = (() => {
+  if (!/^#fb_(token|ligado|erro)=/.test(location.hash)) return null;
+  const p = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, "", location.pathname + location.search);
+  return { token: p.get("fb_token"), ligado: p.get("fb_ligado") === "1", erro: p.get("fb_erro") };
 })();
 
 function renderLogin() {
@@ -1324,6 +1356,7 @@ function renderLogin() {
     arteLogin(),
     h("section", { class: "login-form" }, form)));
   if (ERRO_OAUTH_INICIAL) { mostrarErro(msgErroOAuth(ERRO_OAUTH_INICIAL)); history.replaceState(null, "", location.pathname); }
+  if (RETORNO_FB?.erro && !RETORNO_FB.mostrado) { RETORNO_FB.mostrado = true; mostrarErro(RETORNO_FB.erro); }
   email.focus();
 }
 // Lado azul da tela de entrada: conversa de exemplo que se monta sozinha, em loop.
@@ -1577,7 +1610,7 @@ function seletorContas() {
   return caixa;
 }
 
-// Junta o Facebook ao mesmo usuário do painel (Supabase linkIdentity),
+// Liga o Facebook ao mesmo usuário do painel (rota login-facebook, guarda o id em app_metadata),
 // para entrar por qualquer um deles e ver as mesmas contas de clientes.
 async function modalContasAcesso() {
   const lista = h("div", { class: "lista-acesso" }, h("p", { class: "dica" }, "Carregando…"));
@@ -1595,7 +1628,23 @@ async function modalContasAcesso() {
   async function carregar() {
     erro.classList.add("oculto");
     try {
-      const [ids, ext] = await Promise.all([API.identidades(), API.provedoresAtivos().catch(() => ({}))]);
+      const [todas, fb] = await Promise.all([API.identidades(), API.facebookLigado().catch(() => null)]);
+      // Facebook agora é ligado pela rota própria (app_metadata), não como identidade do Supabase.
+      const ids = todas.filter((i) => i.provider !== "facebook" || !fb);
+      const linhaFb = fb
+        ? h("div", { class: "linha-acesso" }, icone("facebook-marca"), h("div", {}, h("strong", {}, "Facebook"), h("small", {}, fb.nome)),
+            h("button", { class: "btn fantasma", type: "button", onclick: async (e) => {
+              e.currentTarget.disabled = true;
+              try { await API.desligarFacebook(); toast("Login com Facebook removido."); carregar(); }
+              catch (er) { erro.textContent = er.message; erro.classList.remove("oculto"); e.currentTarget.disabled = false; }
+            } }, "Remover"))
+        : ids.some((i) => i.provider === "facebook") ? null
+        : h("div", { class: "linha-acesso" }, icone("facebook-marca"), h("div", {}, h("strong", {}, "Facebook"), h("small", {}, "Não ligado")),
+            h("button", { class: "btn", type: "button", onclick: async (e) => {
+              e.currentTarget.disabled = true;
+              try { await API.ligarFacebook(); if (DEMO) { toast("Facebook ligado (simulado)."); carregar(); } }
+              catch (er) { erro.textContent = er.message; erro.classList.remove("oculto"); e.currentTarget.disabled = false; }
+            } }, "Ligar"));
       const linhas = ids.map((i) => h("div", { class: "linha-acesso" }, icone(ICONE_PROVEDOR[i.provider] || "chave"),
         h("div", {}, h("strong", {}, NOME_PROVEDOR[i.provider] || i.provider), h("small", {}, i.identity_data?.email || "Conectado")),
         ids.length > 1 ? h("button", { class: "btn fantasma", type: "button", onclick: async (e) => {
@@ -1603,14 +1652,7 @@ async function modalContasAcesso() {
           try { await API.desvincular(i); toast("Login com " + (NOME_PROVEDOR[i.provider] || i.provider) + " removido."); carregar(); }
           catch (er) { erro.textContent = msgErroOAuth(er.message); erro.classList.remove("oculto"); e.currentTarget.disabled = false; }
         } }, "Remover") : h("small", { class: "dica" }, "Principal")));
-      const faltam = PROVEDORES.filter((p) => !ids.some((i) => i.provider === p.id)).map((p) => h("div", { class: "linha-acesso" }, icone(p.icone),
-        h("div", {}, h("strong", {}, p.nome), h("small", {}, ext[p.id] ? "Não ligado" : "Ainda não ativado no Supabase")),
-        h("button", { class: "btn", type: "button", disabled: !ext[p.id], onclick: async (e) => {
-          e.currentTarget.disabled = true;
-          try { await API.vincular(p.id); if (DEMO) { toast(p.nome + " ligado (simulado)."); carregar(); } }
-          catch (er) { erro.textContent = msgErroOAuth(er.message); erro.classList.remove("oculto"); e.currentTarget.disabled = false; }
-        } }, "Ligar")));
-      lista.replaceChildren(...linhas, ...faltam);
+      lista.replaceChildren(...linhas, ...(linhaFb ? [linhaFb] : []));
     } catch (er) { lista.replaceChildren(); erro.textContent = er.message; erro.classList.remove("oculto"); }
   }
   carregar();
@@ -1821,7 +1863,7 @@ async function telaInbox(el) {
       btn.disabled = true;
       try {
         const r = await API.enviar(v.id, t, !aberta && tag.checked);
-        txt.value = ""; v.modo = "humano";
+        txt.value = ""; if (v.modo !== "humano") toast("Você assumiu a conversa: o robô volta sozinho 2 h depois da sua última mensagem."); v.modo = "humano";
         if (r?.status === "erro") toast("Não enviada: " + (r.erro || "erro"), "erro");
         ui.msgs = await API.mensagens(v.id); pintarChat(); pintarLista();
       } catch (err) { toast(err.message, "erro"); } finally { btn.disabled = false; }
@@ -1833,7 +1875,7 @@ async function telaInbox(el) {
         h("div", { class: "modos", role: "group", "aria-label": "Quem responde esta conversa" },
           [["bot", "Robô", "robo"], ["ia", "IA", "brilho"], ["humano", "Equipe", "pessoa"]].map(([k, r, ic]) =>
             h("button", { type: "button", "aria-label": r, "aria-pressed": v.modo === k ? "true" : "false", title: { bot: "Só automações", ia: "IA Muse responde", humano: "Só a equipe responde (pausa robô e IA)" }[k],
-              onclick: async () => { try { await API.atualizarConversa(v.id, { modo: k }); v.modo = k; pintarChat(); pintarLista(); toast({ bot: "Automações no comando.", ia: "A IA Muse vai responder esta conversa.", humano: "Robô e IA pausados nesta conversa." }[k]); } catch (e) { toast(e.message, "erro"); } } }, icone(ic), h("span", {}, r))))),
+              onclick: async () => { try { await API.atualizarConversa(v.id, { modo: k, atribuida_a: null }); v.modo = k; pintarChat(); pintarLista(); toast({ bot: "Automações no comando.", ia: "A IA Muse vai responder esta conversa.", humano: "Robô e IA pausados nesta conversa." }[k]); } catch (e) { toast(e.message, "erro"); } } }, icone(ic), h("span", {}, r))))),
       caixa,
       h("div", { class: "compor" },
         h("div", { class: "janela" }, icone("relogio"),
@@ -1916,10 +1958,10 @@ const MODELOS_AUTO = [
   { nome: "Responder todas as DMs", desc: "Boas-vindas para toda mensagem nova no direct, com botões de resposta rápida.", grupo: "recomendados", tipo: "Rápida", canais: ["instagram", "tiktok"], tiktok_obs: "No TikTok, só para contas aprovadas como parceiras.", gatilho: "dm_qualquer",
     filtros: F({ repetir: "intervalo", intervalo_horas: 24 }),
     acoes: [{ tipo: "dm", texto: "Oi {{primeiro_nome}}! Obrigado pela mensagem 😊 Como posso te ajudar?", respostas_rapidas: ["Ver preços", "Falar com a equipe"] }] },
-  { nome: "Peça para seguir antes do link", desc: "Quem comenta recebe um pedido para seguir o perfil e, depois de tocar em “Já sigo”, o link.", grupo: "seguidores", tipo: "Rápida", pro: true, canais: ["instagram"], tiktok_obs: "A TikTok não permite.", gatilho: "comentario",
+  { nome: "Peça para seguir antes do link", desc: "Quem comenta recebe um pedido para seguir o perfil e, depois de tocar em “Já sigo”, o link.", grupo: "seguidores", tipo: "Rápida", canais: ["instagram"], tiktok_obs: "A TikTok não permite.", gatilho: "comentario",
     filtros: F({ modo: "contem", palavras: ["link"] }),
     acoes: [{ tipo: "resposta_publica", textos: ["Te chamei no direct!"] }, { tipo: "dm", texto: "Oi {{primeiro_nome}}! Me segue aqui e toque em “Já sigo” que eu te mando o link 👇", respostas_rapidas: ["Já sigo"] }, { tipo: "aguardar_resposta" }, { tipo: "dm", texto: "Valeu por seguir! Aqui está:", botoes: [{ titulo: "Abrir o link", url: "https://" }] }, { tipo: "tag", tag: "seguidor-novo" }] },
-  { nome: "Concurso por comentários", desc: "Cada pessoa que comentar a palavra entra no sorteio (uma vez só). Sorteie o ganhador na tela da automação.", grupo: "seguidores", tipo: "Fluxo", pro: true, canais: ["instagram", "tiktok"], gatilho: "comentario",
+  { nome: "Concurso por comentários", desc: "Cada pessoa que comentar a palavra entra no sorteio (uma vez só). Sorteie o ganhador na tela da automação.", grupo: "seguidores", tipo: "Fluxo", canais: ["instagram", "tiktok"], gatilho: "comentario",
     filtros: F({ modo: "contem", palavras: ["participar"], repetir: "uma_vez", concurso: true }),
     acoes: [{ tipo: "resposta_publica", textos: ["Você está participando! Boa sorte 🍀", "Inscrição feita! 🍀"] }, { tipo: "tag", tag: "concurso" }] },
   { nome: "Venda pelos comentários de Reels", desc: "Comentou “preço”: recebe o produto com botão e, se responder, a equipe assume a conversa.", grupo: "vendas", tipo: "Fluxo", canais: ["instagram"], tiktok_obs: "A TikTok não permite mandar direct a partir de comentário.", gatilho: "comentario",
@@ -1931,10 +1973,10 @@ const MODELOS_AUTO = [
   { nome: "Ofertas nos Stories", desc: "Quem responder o story recebe um cupom no direct.", grupo: "vendas", tipo: "Fluxo", canais: ["instagram"], tiktok_obs: "A TikTok não permite.", gatilho: "story_resposta",
     filtros: F({ repetir: "uma_vez" }),
     acoes: [{ tipo: "dm", texto: "Oi {{primeiro_nome}}! Que bom que você curtiu 😍 Use o cupom STORY10 para ganhar 10% de desconto.", botoes: [{ titulo: "Usar o cupom", url: "https://" }] }, { tipo: "tag", tag: "cupom-story" }] },
-  { nome: "Comentário → conversa com a IA", desc: "A IA Muse escreve a primeira mensagem e continua o papo 24h.", grupo: "vendas", tipo: "Fluxo", pro: true, canais: ["instagram"], tiktok_obs: "No TikTok, só para contas parceiras.", gatilho: "comentario",
+  { nome: "Comentário → conversa com a IA", desc: "A IA Muse escreve a primeira mensagem e continua o papo 24h.", grupo: "vendas", tipo: "Fluxo", canais: ["instagram"], tiktok_obs: "No TikTok, só para contas parceiras.", gatilho: "comentario",
     filtros: F(),
     acoes: [{ tipo: "resposta_publica", textos: ["Te respondi no direct!"] }, { tipo: "ativar_ia" }] },
-  { nome: "Colete e-mails e telefones", desc: "Pede o melhor e-mail ou WhatsApp, guarda a resposta na conversa e marca a pessoa como lead.", grupo: "contatos", tipo: "Fluxo", pro: true, canais: ["instagram"], tiktok_obs: "No TikTok, só para contas parceiras.", gatilho: "dm_palavra",
+  { nome: "Colete e-mails e telefones", desc: "Pede o melhor e-mail ou WhatsApp, guarda a resposta na conversa e marca a pessoa como lead.", grupo: "contatos", tipo: "Fluxo", canais: ["instagram"], tiktok_obs: "No TikTok, só para contas parceiras.", gatilho: "dm_palavra",
     filtros: F({ modo: "contem", palavras: ["quero", "lista"] }),
     acoes: [{ tipo: "dm", texto: "Oi {{primeiro_nome}}! Me passa seu melhor e-mail ou WhatsApp que eu te aviso primeiro 😉" }, { tipo: "aguardar_resposta" }, { tipo: "dm", texto: "Anotado! Obrigado, {{primeiro_nome}}." }, { tipo: "tag", tag: "lead" }] },
 ];
@@ -1954,7 +1996,7 @@ function galeriaModelos(aoEscolher) {
       return h("section", { class: "grupo-modelos" }, h("h3", {}, tit), h("div", { class: "modelos" }, doGrupo.map((m) => {
         const indisponivel = canal === "tiktok" && !m.canais.includes("tiktok");
         return h("button", { class: "modelo" + (indisponivel ? " indisp" : ""), type: "button", disabled: indisponivel, title: indisponivel ? m.tiktok_obs : "", onclick: () => aoEscolher(m) },
-          h("div", { class: "modelo-topo" }, h("strong", {}, m.nome), m.novo ? h("span", { class: "selo novo" }, "Novo") : null, m.pro ? h("span", { class: "selo pro" }, "PRO") : null),
+          h("div", { class: "modelo-topo" }, h("strong", {}, m.nome), m.novo ? h("span", { class: "selo novo" }, "Novo") : null),
           h("span", {}, m.desc),
           canal === "tiktok" && m.tiktok_obs ? h("span", { class: "obs" }, icone("alerta"), m.tiktok_obs) : null,
           h("div", { class: "modelo-pe" }, h("span", { class: "tipo" }, icone(m.tipo === "Rápida" ? "raio" : "camadas"), m.tipo === "Rápida" ? "Automação rápida" : "Construtor de fluxo"),
@@ -2090,7 +2132,7 @@ async function telaDetalheAutomacao(el, id) {
   const [rPosts, rExec, rLinks] = await Promise.allSettled([API.posts(estado.ws.id, a.conta_id || null), API.execucoes(estado.ws.id, a.id), API.cliquesAutomacao(estado.ws.id, a.id)]);
   const linksAuto = rLinks.status === "fulfilled" ? rLinks.value : null;
   const posts = rPosts.status === "fulfilled" ? rPosts.value : [];
-  const exec = rExec.status === "fulfilled" ? rExec.value : null;
+  let exec = rExec.status === "fulfilled" ? rExec.value : null;
   const conta = estado.contas.find((c) => c.id === a.conta_id) || perfilAtivo() || estado.contas.find((c) => c.plataforma === "instagram") || null;
   const recarregar = () => telaDetalheAutomacao(el, id);
 
@@ -2122,6 +2164,24 @@ async function telaDetalheAutomacao(el, id) {
     h("div", { class: "det-auto" },
       h("aside", { class: "fluxo", "aria-label": "Como a automação funciona" }, fluxoAuto(a, posts)),
       h("section", { class: "det-dir" }, abas, area))));
+
+  // Ao vivo: a cada 8 s busca as execuções de novo e só repinta se chegou algo novo.
+  // Para sozinho quando a tela sai do ar (mudou de página) e pula enquanto a aba do navegador está escondida.
+  const marca = (lista) => (lista ? lista.length + "|" + (lista[0]?.criado_em || "") : "");
+  clearInterval(estado.timerExec);
+  estado.timerExec = setInterval(async () => {
+    if (!area.isConnected) return clearInterval(estado.timerExec);
+    if (document.hidden) return;
+    try {
+      const novo = await API.execucoes(estado.ws.id, a.id);
+      if (marca(novo) === marca(exec)) return;
+      const antes = exec ? exec.length : 0;
+      exec = novo;
+      const atual = (await API.automacoes(estado.ws.id).catch(() => [])).find((x) => x.id === id);
+      if (atual) a.execucoes = atual.execucoes; else a.execucoes = (a.execucoes || 0) + Math.max(0, novo.length - antes);
+      if (aba === "insights" && area.isConnected) pintarAba();
+    } catch { /* sem rede: tenta de novo no próximo ciclo */ }
+  }, 8000);
 }
 
 // Concurso: sorteia, entre as pessoas que entraram (execução ok), um ganhador. Sorteio com crypto, no navegador.
@@ -2205,7 +2265,7 @@ function insightsAuto(a, exec, links) {
       kpi("Ignoradas", fmtNum(ign), "repetidas ou fora da regra"),
       kpi("Última execução", ultima ? fmtRelativo(ultima) : "—", ultima ? fmtDataHora(ultima) : "ainda não rodou", "menor")),
     blocoCliques(links),
-    h("section", { class: "painel" }, h("div", { class: "painel-cab" }, h("h3", { class: "tit-secao", style: "font-size:15px" }, "Últimas execuções")),
+    h("section", { class: "painel" }, h("div", { class: "painel-cab" }, h("h3", { class: "tit-secao", style: "font-size:15px" }, "Últimas execuções"), h("span", { class: "ao-vivo-dica", title: "Atualiza sozinho a cada poucos segundos" }, h("span", { class: "ponto-vivo", "aria-hidden": "true" }), "Atualiza sozinho")),
       exec.length ? h("ul", { class: "lista-exec" }, exec.slice(0, 12).map((x) => h("li", {},
         h("span", { class: "selo " + (x.resultado === "ok" ? "ok" : "alerta") }, x.resultado === "ok" ? "Enviada" : "Ignorada"),
         h("span", { class: "o" }, ROT_ORIGEM[x.origem] || x.origem || "Evento", x.detalhe ? h("span", { class: "dica" }, " · " + x.detalhe) : null),
@@ -2677,7 +2737,7 @@ async function fichaContato(c, { conversa = null, depois } = {}) {
       h("div", { class: "fc-esq" },
         h("div", { class: "fc-foto" }, fotoOuIniciais(c.avatar_url, nomeContato(c))),
         conv ? h("button", { class: "btn", type: "button", onclick: async () => {
-          try { await API.atualizarConversa(conv.id, { modo: pausada ? "bot" : "humano" }); conv.modo = pausada ? "bot" : "humano"; toast(pausada ? "Automações retomadas para esta pessoa." : "Automações pausadas para esta pessoa."); pintar(); }
+          try { await API.atualizarConversa(conv.id, { modo: pausada ? "bot" : "humano", atribuida_a: null }); conv.modo = pausada ? "bot" : "humano"; toast(pausada ? "Automações retomadas para esta pessoa." : "Automações pausadas para esta pessoa."); pintar(); }
           catch (er) { toast(er.message, "erro"); } } }, icone(pausada ? "play" : "pausa"), pausada ? "Retomar automação" : "Pausar automação") : null,
         h("ul", { class: "fc-info" },
           h("li", { class: c.opt_out ? "erro" : "ok" }, icone(c.opt_out ? "x" : "check"), c.opt_out ? "Cancelou a inscrição " : "Inscrito ",
