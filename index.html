@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Samps Flow · Automação de direct com IA</title>
-<meta name="description" content="Painel Samps Flow: automações de comentário para direct, inbox unificada e IA Muse para Instagram, Facebook e TikTok.">
+<meta name="description" content="Painel Samps Flow: automações de comentário para direct, inbox unificada e IA para Instagram, Facebook e TikTok.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1D4ED8">
 <link rel="manifest" href="manifest.webmanifest">
@@ -659,6 +659,125 @@ tr.linha-clicavel{cursor:pointer}tr.linha-clicavel:hover td,tr.linha-clicavel:fo
 .rapidas{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .rapidas span{padding:5px 12px;border-radius:999px;border:1px solid #3B5BDB;color:#3B5BDB;font-size:12.5px;font-weight:600}
 .ig-campo{margin:0 12px 12px;padding:9px 14px;border:1px solid var(--ig-l);border-radius:999px;color:var(--ig-2);font-size:13px}
+
+/* =====================================================================
+   Camada premium (20/12): menu lateral azul-marinho, superfícies com
+   profundidade sutil, títulos com subtítulo, KPIs com ícone e números
+   grandes. Só sobrescreve aparência; nenhuma regra muda comportamento.
+   ===================================================================== */
+:root:not([data-tema="escuro"]){
+  --papel:#F5F7FB; --superficie-2:#F3F6FB; --linha:#E5E9F1; --linha-forte:#D3DAE6;
+  --tinta:#0B1324; --tinta-2:#4A5568; --tinta-3:#6B7689;
+  --primaria:#1D4ED8; --primaria-escura:#1A43BE; --primaria-clara:#EBF1FF;
+  --barra-2:#C9D6F2;
+}
+:root{
+  --marinho:#0A1630; --marinho-2:#0F1F42; --marinho-linha:rgba(255,255,255,.08); --marinho-tinta:#A9B7D6;
+  --r:14px; --r-sm:10px;
+  --sombra-1:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.03);
+  --sombra-2:0 1px 2px rgba(16,24,40,.05),0 8px 24px -8px rgba(16,24,40,.10);
+  --sombra-azul:0 1px 0 rgba(255,255,255,.18) inset,0 6px 16px -6px rgba(29,78,216,.55);
+}
+[data-tema="escuro"]{--papel:#070D1A;--superficie:#0E1729;--superficie-2:#131E35;--linha:#1E2A44;--linha-forte:#2A3A5C;--barra-2:#2A3D66;
+  --marinho:#060B17;--marinho-2:#0B1426;--sombra-1:none;--sombra-2:0 8px 24px -8px rgba(0,0,0,.5)}
+body{letter-spacing:-.003em}
+
+/* Menu lateral escuro */
+.lateral{background:linear-gradient(180deg,var(--marinho-2),var(--marinho));border-right:0;padding:var(--e4) 14px;gap:2px}
+.lateral .logo,.lateral .logo-icone{filter:brightness(0) invert(1)}
+.lateral .marca{padding:4px 10px 22px}
+.lateral .nav-item{color:var(--marinho-tinta);height:40px;font-weight:500;font-size:14.5px;position:relative}
+.lateral .nav-item svg.i{opacity:.85}
+.lateral .nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.lateral .nav-item[aria-current="page"]{background:rgba(255,255,255,.09);color:#fff}
+.lateral .nav-item[aria-current="page"]::before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:#6E97FF}
+.lateral .nav-item[aria-current="page"] svg.i{color:#8FB0FF;opacity:1}
+.lateral .rodape{border-top:1px solid var(--marinho-linha);padding-top:var(--e3)}
+.lateral .rodape .nav-item{height:36px;font-size:13.5px}
+.lateral .conta-atual{background:rgba(255,255,255,.06);border-color:var(--marinho-linha);color:#fff;border-radius:12px;padding:10px}
+.lateral .conta-atual:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.16)}
+.lateral .conta-atual .n2,.lateral .conta-atual > svg.i{color:var(--marinho-tinta)}
+.lateral .av-perfil .av-ws{background:#1B2B55;color:#DCE6FF;border-color:rgba(255,255,255,.12)}
+.lateral .av-perfil .rede{background:var(--marinho-2);border-color:rgba(255,255,255,.15)}
+.lateral .pop-contas{color:var(--tinta)}
+.lateral .nav-item .cont{background:#3B6CF5}
+
+/* Topo com vidro fosco, título forte e subtítulo */
+.topo{background:color-mix(in srgb,var(--papel) 82%,transparent);backdrop-filter:saturate(160%) blur(14px);-webkit-backdrop-filter:saturate(160%) blur(14px);padding:20px var(--e5);border-bottom:1px solid var(--linha)}
+.topo-tit{min-width:0}
+.topo h1{font:800 24px/1.15 var(--fonte-titulo);letter-spacing:-.025em}
+.topo-sub{margin-top:3px;font-size:13.5px;color:var(--tinta-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topo-data{display:none;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--linha);border-radius:999px;background:var(--superficie);font-size:13px;color:var(--tinta-2);text-transform:capitalize;box-shadow:var(--sombra-1)}
+.topo-data svg.i{width:15px;height:15px;color:var(--tinta-3)}
+@media(min-width:900px){.topo-data{display:inline-flex}}
+.conteudo{padding:28px var(--e5) var(--e6);max-width:1320px}
+.faixa-demo{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12.5px;padding:7px var(--e4);background:#FFF8E6;color:#8A5A00;border-bottom:1px solid #F5E3B5}
+.faixa-demo::before{content:"";width:6px;height:6px;border-radius:50%;background:#E3A008;flex:none}
+[data-tema="escuro"] .faixa-demo{background:#2A2208;color:#F5D46B;border-color:#3D3210}
+
+/* Superfícies */
+.painel,.kpi,.post{border-color:var(--linha);box-shadow:var(--sombra-1)}
+.painel-cab{padding:18px var(--e4)}
+.painel-cab h2{font:700 15.5px var(--fonte-titulo);letter-spacing:-.01em}
+
+/* KPIs */
+.kpis{gap:18px}
+.kpi{padding:20px 22px;position:relative;transition:box-shadow var(--t),transform var(--t)}
+.kpi:hover{box-shadow:var(--sombra-2);transform:translateY(-1px)}
+.kpi-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.kpi .rot{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--tinta-3)}
+.kpi-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--primaria-clara);color:var(--primaria);flex:none}
+.kpi-ic svg.i{width:17px;height:17px}
+.kpi .val{font:800 34px/1.05 var(--fonte-titulo);letter-spacing:-.03em;margin:10px 0 8px}
+.kpi .var{font-size:12.5px;color:var(--tinta-3);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.kpi .var.sobe,.kpi .var.desce{color:var(--tinta-3)}
+.pilula{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;font:600 11.5px var(--fonte);letter-spacing:0}
+.var.sobe .pilula{background:var(--musgo-claro);color:var(--musgo)}
+.var.desce .pilula{background:var(--erro-claro);color:var(--erro)}
+
+/* Botões e campos */
+.btn{height:40px;border-radius:10px;font-weight:600;font-size:14px;box-shadow:var(--sombra-1)}
+.btn.peq{height:32px;border-radius:8px;font-size:13px}
+.btn.fantasma{box-shadow:none}
+.btn.primario{box-shadow:var(--sombra-azul)}
+.btn.primario:hover{transform:translateY(-1px)}
+.input,select.input,textarea.input{border-radius:10px;border-color:var(--linha-forte);box-shadow:var(--sombra-1)}
+.input:focus{border-color:var(--primaria);box-shadow:0 0 0 4px color-mix(in srgb,var(--primaria) 14%,transparent)}
+.selo{border-radius:999px;font-weight:600}
+
+/* Tabelas */
+th{background:var(--superficie-2);font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--tinta-3)}
+tbody tr{transition:background var(--t)}
+tbody tr:hover{background:color-mix(in srgb,var(--superficie-2) 60%,transparent)}
+
+/* Gráfico */
+.grafico{height:240px}
+.legenda i{border-radius:50%}
+.login-form .btn{justify-content:center}
+.login-form .btn-social{border-radius:10px}
+.painel-cab{flex-wrap:wrap}
+.painel-cab .legenda{flex-wrap:wrap;white-space:nowrap}
+
+/* Galeria de modelos: cartões sólidos em vez de tracejados */
+.modelo{border-style:solid;background:var(--superficie);box-shadow:var(--sombra-1);transition:border-color var(--t),box-shadow var(--t),transform var(--t)}
+.modelo:hover{box-shadow:var(--sombra-2);transform:translateY(-2px);background:var(--superficie)}
+.seg{background:var(--superficie);box-shadow:var(--sombra-1)}
+
+/* Barra de abas no celular: flutuante */
+@media(max-width:899px){
+  .abas-mobile{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:1px solid var(--linha);border-radius:18px;padding:6px;background:color-mix(in srgb,var(--superficie) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px -10px rgba(16,24,40,.28)}
+  .abas-mobile button{font-weight:500;padding:6px 8px;border-radius:12px}
+  .abas-mobile button[aria-current="page"]{background:var(--primaria-clara)}
+  .topo{padding:14px var(--e3)}
+  .topo h1{font-size:20px}
+  .topo-sub{display:none}
+  .conteudo{padding:var(--e3) var(--e3) var(--e6)}
+  .kpis{gap:12px}
+  .kpi{padding:16px}
+  .kpi .val{font-size:28px}
+  .kpi-ic{width:30px;height:30px}
+  main{padding-bottom:96px}
+}
 </style>
 </head>
 <body>
@@ -710,6 +829,8 @@ tr.linha-clicavel{cursor:pointer}tr.linha-clicavel:hover td,tr.linha-clicavel:fo
   <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
   <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
   <symbol id="i-trocar" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></symbol>
 </svg>
@@ -799,7 +920,7 @@ const ACOES = {
   resposta_publica: ["Responder o comentário", "balao"],
   dm: ["Mandar no direct", "enviar"],
   aguardar_resposta: ["Esperar a pessoa responder", "relogio"],
-  ativar_ia: ["Ativar a IA Muse", "brilho"],
+  ativar_ia: ["Ativar a IA", "brilho"],
   tag: ["Adicionar etiqueta", "tag"],
   humano: ["Passar para a equipe", "pessoa"],
 };
@@ -996,7 +1117,7 @@ function criarApiDemo() {
     id: "po" + i, workspace_id: "ws1", conta_id: "c1", external_id: "1790000000000" + i, tipo: tipo === "REELS" ? "VIDEO" : tipo, legenda,
     media_url: capaDemo(legenda, i), thumbnail_url: capaDemo(legenda, i), permalink: "https://www.instagram.com/", curtidas, comentarios_qtd,
     publicado_em: new Date(Date.now() - dias * 86400000).toISOString(), sincronizado_em: new Date().toISOString() }));
-  const personas = [{ id: "p1", workspace_id: "ws1", nome: "Muse", padrao: true, ativa: true, usar_posts: true, modelo: "muse-spark-1.3", esforco: "low",
+  const personas = [{ id: "p1", workspace_id: "ws1", nome: "Muse", padrao: true, ativa: true, usar_posts: true, modelo: "gpt-5.4-mini", esforco: "low",
     instrucoes: "Você é a Muse, do Studio Bella Pele. Fale com carinho e leveza, como uma recepcionista experiente. Trate por você.",
     base_conhecimento: "Limpeza de pele: R$ 180 (60 min).\nPeeling de diamante: R$ 150.\nPacote 3 limpezas: R$ 480.\nHorário: seg a sex 9h–19h, sáb 9h–14h.\nEndereço: Rua das Acácias, 120 – Centro.\nAgendamento pelo WhatsApp.",
     objetivo: "Tirar dúvidas e levar a pessoa a agendar pelo WhatsApp.", link_cta: "https://wa.me/5511999999999?text=Quero%20agendar", palavras_transbordo: ["atendente", "humano", "reclamação"] }];
@@ -1070,8 +1191,8 @@ function criarApiDemo() {
     async status(testar) {
       await espera();
       const t = (detalhe) => ({ ok: true, detalhe: "Simulado: " + detalhe });
-      return { servidor: "ok", cifragem: true, worker: true, painel_url: true, muse: true, meta: true, instagram_login: true, tiktok: true, tiktok_dm: false,
-        ...(testar ? { testes: { muse: t("chave da Anthropic aceita"), meta: t("app da Meta aceito"), tiktok: t("app do TikTok aceito") } } : {}) };
+      return { servidor: "ok", cifragem: true, worker: true, painel_url: true, ia: true, muse: true, meta: true, instagram_login: true, tiktok: true, tiktok_dm: false,
+        ...(testar ? { testes: { ia: t("chave da OpenAI aceita"), meta: t("app da Meta aceito"), tiktok: t("app do TikTok aceito") } } : {}) };
     },
     onAuth() {},
     async workspaces() {
@@ -1219,9 +1340,16 @@ const estado = { ws: null, workspaces: [], tela: "visao", contas: [], personas: 
 let API = api;
 const TELAS = {
   visao: ["Visão geral", "painel"], inbox: ["Inbox", "inbox"], automacoes: ["Automações", "raio"], posts: ["Posts", "imagem"],
-  contatos: ["Contatos", "pessoas"], ia: ["IA Muse", "brilho"], contas: ["Canais", "plug"],
+  contatos: ["Contatos", "pessoas"], ia: ["Assistente IA", "brilho"], contas: ["Canais", "plug"],
 };
 
+// Linha de apoio abaixo do título de cada tela
+const SUBTITULOS = {
+  visao: "Como os seus perfis performaram nos últimos 7 dias", inbox: "Todas as conversas do direct em um só lugar",
+  automacoes: "Comentários e mensagens que viram atendimento sozinhos", posts: "Publicações do Instagram e as automações de cada uma",
+  contatos: "Quem já conversou com os seus perfis", ia: "Como a IA atende os seus clientes, 24 horas por dia",
+  contas: "Instagram, TikTok, WhatsApp e os outros canais do cliente",
+};
 function telaDaUrl() { const t = location.hash.replace(/^#/, "").split("?")[0]; return TELAS[t] ? t : "visao"; }
 function paramsDaUrl() { return new URLSearchParams(location.hash.split("?")[1] || ""); }
 window.addEventListener("hashchange", () => { estado.tela = telaDaUrl(); renderApp(); });
@@ -1493,9 +1621,12 @@ function renderApp() {
 
 
   const conteudo = h("div", {});
-  const topo = h("header", { class: "topo" }, h("h1", {}, TELAS[tela][0]), h("div", { class: "acoes" }, seletorContas()));
+  const hoje = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "short" }).format(new Date()).replace(/\./g, "");
+  const topo = h("header", { class: "topo" },
+    h("div", { class: "topo-tit" }, h("h1", {}, TELAS[tela][0]), SUBTITULOS[tela] ? h("p", { class: "topo-sub" }, SUBTITULOS[tela]) : null),
+    h("div", { class: "acoes" }, h("span", { class: "topo-data" }, icone("calendario"), hoje), seletorContas()));
   const abas = h("nav", { class: "abas-mobile", "aria-label": "Navegação" },
-    ["visao", "inbox", "automacoes", "posts", "ia", "contas"].map((k) => h("button", { type: "button", "aria-current": k === tela ? "page" : false, onclick: () => (location.hash = k) }, icone(TELAS[k][1]), TELAS[k][0].replace("IA Muse", "IA").replace("Visão geral", "Início").replace("Automações", "Robôs"))));
+    ["visao", "inbox", "automacoes", "posts", "ia", "contas"].map((k) => h("button", { type: "button", "aria-current": k === tela ? "page" : false, onclick: () => (location.hash = k) }, icone(TELAS[k][1]), TELAS[k][0].replace("Assistente IA", "IA").replace("Visão geral", "Início").replace("Automações", "Robôs"))));
 
   $("#raiz").replaceChildren(h("div", { class: "app" + (recolhida ? " recolhida" : "") }, lateral,
     h("main", { id: "principal" }, DEMO ? h("div", { class: "faixa-demo" }, "Modo demonstração: dados de exemplo, nada é enviado às redes. Abra sem ?demo no endereço para usar de verdade.") : null, topo, conteudo), abas));
@@ -1743,9 +1874,11 @@ async function telaVisao(el) {
   const variacao = (val, ant) => {
     if (!ant) return h("div", { class: "var" }, val ? "sem dados na semana anterior" : "ainda sem dados");
     const v = Math.round(((val - ant) / ant) * 100);
-    return h("div", { class: "var " + (v >= 0 ? "sobe" : "desce") }, `${v >= 0 ? "▲" : "▼"} ${Math.abs(v)}% vs. 7 dias antes`);
+    return h("div", { class: "var " + (v >= 0 ? "sobe" : "desce") }, h("span", { class: "pilula" }, `${v >= 0 ? "▲" : "▼"} ${Math.abs(v)}%`), " vs. 7 dias antes");
   };
-  const kpi = (rot, val, ant, sub) => h("div", { class: "kpi" }, h("div", { class: "rot" }, rot), h("div", { class: "val" }, fmtNum(val ?? 0)), sub || variacao(val ?? 0, ant ?? 0));
+  const kpi = (rot, val, ant, sub, ic) => h("div", { class: "kpi" },
+    h("div", { class: "kpi-topo" }, h("div", { class: "rot" }, rot), ic ? h("span", { class: "kpi-ic", "aria-hidden": "true" }, icone(ic)) : null),
+    h("div", { class: "val" }, fmtNum(val ?? 0)), sub || variacao(val ?? 0, ant ?? 0));
   const links = m.links_enviados ?? 0, clicaram = m.pessoas_clicaram ?? 0;
   const ctr = links ? Math.round((clicaram / links) * 1000) / 10 : null;
   const subCliques = h("div", { class: "var" }, links ? `${String(ctr).replace(".", ",")}% de ${fmtNum(links)} que receberam link` : "conta a partir dos próximos links enviados");
@@ -1766,13 +1899,13 @@ async function telaVisao(el) {
         h("button", { class: "btn fantasma", type: "button", onclick: (e) => { localStorage.setItem("samps-instalar-fechado", "1"); e.currentTarget.closest("section").remove(); } }, "Agora não"))) : null,
     h("p", { class: "dica", style: "margin:0" }, "Últimos 7 dias de ", h("strong", {}, deQuem), ". Troque o perfil no seletor de contas para ver outro."),
     h("section", { class: "kpis", "aria-label": "Indicadores dos últimos 7 dias" },
-      kpi("Comentários recebidos", m.comentarios, m.comentarios_ant),
-      kpi("Directs enviados", m.dms_enviadas, m.dms_enviadas_ant),
-      kpi("Pessoas que clicaram no link", clicaram, m.pessoas_clicaram_ant, subCliques),
-      kpi("Novos contatos", m.novos_contatos, m.novos_contatos_ant)),
+      kpi("Comentários recebidos", m.comentarios, m.comentarios_ant, null, "balao"),
+      kpi("Directs enviados", m.dms_enviadas, m.dms_enviadas_ant, null, "enviar"),
+      kpi("Pessoas que clicaram no link", clicaram, m.pessoas_clicaram_ant, subCliques, "link"),
+      kpi("Novos contatos", m.novos_contatos, m.novos_contatos_ant, null, "pessoas")),
     h("section", { class: "painel" },
       h("div", { class: "painel-cab" }, h("h2", {}, "Comentários e mensagens por dia"),
-        h("div", { class: "legenda", style: "margin-left:auto" }, h("span", {}, h("i", { style: "background:var(--linha-forte)" }), "Comentários"), h("span", {}, h("i", { style: "background:var(--primaria)" }), "Mensagens enviadas"))),
+        h("div", { class: "legenda", style: "margin-left:auto" }, h("span", {}, h("i", { style: "background:var(--barra-2)" }), "Comentários"), h("span", {}, h("i", { style: "background:var(--primaria)" }), "Mensagens enviadas"))),
       h("div", { class: "painel-corpo" }, graficoBarras(m.por_dia || []))),
     h("section", { class: "painel" },
       h("div", { class: "painel-cab" }, h("h2", {}, "Uso da IA no mês"), h("span", { class: "selo", style: "margin-left:auto" }, `${fmtNum(m.uso_ia_mes)} de ${fmtNum(estado.ws.limite_ia_mes)}`)),
@@ -1786,15 +1919,15 @@ function graficoBarras(dados) {
   if (!dados.length) return h("div", { class: "vazio" }, h("p", {}, "Sem dados no período."));
   const ns = "http://www.w3.org/2000/svg", W = 720, H = 220, pe = 34, pb = 26, pt = 10;
   const max = Math.max(1, ...dados.flatMap((d) => [d.comentarios, d.dms]));
-  const passo = (W - pe) / dados.length, lb = Math.min(18, passo / 3);
+  const passo = (W - pe) / dados.length, lb = Math.min(22, passo / 3);
   const s = document.createElementNS(ns, "svg"); s.setAttribute("viewBox", `0 0 ${W} ${H}`); s.setAttribute("class", "grafico"); s.setAttribute("role", "img");
   s.setAttribute("aria-label", "Gráfico de barras: " + dados.map((d) => `${d.dia.slice(8, 10)}/${d.dia.slice(5, 7)} ${d.comentarios} comentários, ${d.dms} mensagens`).join("; "));
   const el = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); s.append(e); return e; };
   [0, .5, 1].forEach((f) => { const y = pt + (H - pt - pb) * (1 - f); el("line", { x1: pe, x2: W, y1: y, y2: y, class: "eixo" }); el("text", { x: pe - 6, y: y + 4, "text-anchor": "end" }).textContent = Math.round(max * f); });
   dados.forEach((d, i) => {
     const x = pe + i * passo + passo / 2, alt = (v) => ((H - pt - pb) * v) / max;
-    const r1 = el("rect", { x: x - lb - 1, y: H - pb - alt(d.comentarios), width: lb, height: alt(d.comentarios), rx: 2, fill: "var(--linha-forte)" });
-    const r2 = el("rect", { x: x + 1, y: H - pb - alt(d.dms), width: lb, height: alt(d.dms), rx: 2, fill: "var(--primaria)" });
+    const r1 = el("rect", { x: x - lb - 1, y: H - pb - alt(d.comentarios), width: lb, height: alt(d.comentarios), rx: 4, fill: "var(--barra-2)" });
+    const r2 = el("rect", { x: x + 1, y: H - pb - alt(d.dms), width: lb, height: alt(d.dms), rx: 4, fill: "var(--primaria)" });
     const t1 = document.createElementNS(ns, "title"); t1.textContent = `${d.comentarios} comentários`; r1.append(t1);
     const t2 = document.createElementNS(ns, "title"); t2.textContent = `${d.dms} mensagens enviadas`; r2.append(t2);
     el("text", { x, y: H - 8, "text-anchor": "middle" }).textContent = `${d.dia.slice(8, 10)}/${d.dia.slice(5, 7)}`;
@@ -1850,7 +1983,7 @@ async function telaInbox(el) {
     for (const m of ui.msgs) {
       const minha = m.direcao === "saida";
       caixa.append(h("div", { class: "bolha " + (minha ? "minha" : "dele") + (m.autor === "ia" ? " ia" : "") + (m.status === "erro" ? " erro" : ""), style: minha ? "align-self:flex-end" : "align-self:flex-start" }, m.texto || "[anexo]"));
-      caixa.append(h("div", { class: "meta" + (minha ? " dir" : "") }, [fmtDataHora(m.criado_em), minha ? { ia: "IA Muse", bot: "Automação", humano: "Equipe" }[m.autor] : null, m.status === "fila" ? "enviando…" : null, m.status === "erro" ? "não enviada: " + (m.erro || "erro") : null].filter(Boolean).join(" · ")));
+      caixa.append(h("div", { class: "meta" + (minha ? " dir" : "") }, [fmtDataHora(m.criado_em), minha ? { ia: "IA", bot: "Automação", humano: "Equipe" }[m.autor] : null, m.status === "fila" ? "enviando…" : null, m.status === "erro" ? "não enviada: " + (m.erro || "erro") : null].filter(Boolean).join(" · ")));
     }
     const aberta = c.janela_ate && new Date(c.janela_ate) > new Date();
     const em7d = c.ultima_interacao_em && Date.now() - new Date(c.ultima_interacao_em) < 7 * 86400_000;
@@ -1874,8 +2007,8 @@ async function telaInbox(el) {
         avatar(c), h("div", { style: "min-width:0" }, h("div", { style: "font-weight:600" }, nomeContato(c)), h("div", { class: "dica" }, c.username ? "@" + c.username : PLAT[v.conta?.plataforma])),
         h("div", { class: "modos", role: "group", "aria-label": "Quem responde esta conversa" },
           [["bot", "Robô", "robo"], ["ia", "IA", "brilho"], ["humano", "Equipe", "pessoa"]].map(([k, r, ic]) =>
-            h("button", { type: "button", "aria-label": r, "aria-pressed": v.modo === k ? "true" : "false", title: { bot: "Só automações", ia: "IA Muse responde", humano: "Só a equipe responde (pausa robô e IA)" }[k],
-              onclick: async () => { try { await API.atualizarConversa(v.id, { modo: k, atribuida_a: null }); v.modo = k; pintarChat(); pintarLista(); toast({ bot: "Automações no comando.", ia: "A IA Muse vai responder esta conversa.", humano: "Robô e IA pausados nesta conversa." }[k]); } catch (e) { toast(e.message, "erro"); } } }, icone(ic), h("span", {}, r))))),
+            h("button", { type: "button", "aria-label": r, "aria-pressed": v.modo === k ? "true" : "false", title: { bot: "Só automações", ia: "IA responde", humano: "Só a equipe responde (pausa robô e IA)" }[k],
+              onclick: async () => { try { await API.atualizarConversa(v.id, { modo: k, atribuida_a: null }); v.modo = k; pintarChat(); pintarLista(); toast({ bot: "Automações no comando.", ia: "A IA vai responder esta conversa.", humano: "Robô e IA pausados nesta conversa." }[k]); } catch (e) { toast(e.message, "erro"); } } }, icone(ic), h("span", {}, r))))),
       caixa,
       h("div", { class: "compor" },
         h("div", { class: "janela" }, icone("relogio"),
@@ -1973,7 +2106,7 @@ const MODELOS_AUTO = [
   { nome: "Ofertas nos Stories", desc: "Quem responder o story recebe um cupom no direct.", grupo: "vendas", tipo: "Fluxo", canais: ["instagram"], tiktok_obs: "A TikTok não permite.", gatilho: "story_resposta",
     filtros: F({ repetir: "uma_vez" }),
     acoes: [{ tipo: "dm", texto: "Oi {{primeiro_nome}}! Que bom que você curtiu 😍 Use o cupom STORY10 para ganhar 10% de desconto.", botoes: [{ titulo: "Usar o cupom", url: "https://" }] }, { tipo: "tag", tag: "cupom-story" }] },
-  { nome: "Comentário → conversa com a IA", desc: "A IA Muse escreve a primeira mensagem e continua o papo 24h.", grupo: "vendas", tipo: "Fluxo", canais: ["instagram"], tiktok_obs: "No TikTok, só para contas parceiras.", gatilho: "comentario",
+  { nome: "Comentário → conversa com a IA", desc: "A IA escreve a primeira mensagem e continua o papo 24h.", grupo: "vendas", tipo: "Fluxo", canais: ["instagram"], tiktok_obs: "No TikTok, só para contas parceiras.", gatilho: "comentario",
     filtros: F(),
     acoes: [{ tipo: "resposta_publica", textos: ["Te respondi no direct!"] }, { tipo: "ativar_ia" }] },
   { nome: "Colete e-mails e telefones", desc: "Pede o melhor e-mail ou WhatsApp, guarda a resposta na conversa e marca a pessoa como lead.", grupo: "contatos", tipo: "Fluxo", canais: ["instagram"], tiktok_obs: "No TikTok, só para contas parceiras.", gatilho: "dm_palavra",
@@ -2229,7 +2362,7 @@ function fluxoAuto(a, posts) {
         (x.botoes || []).filter((b) => b.titulo).map((b) => h("span", { class: "botao-fluxo" }, b.titulo)),
         x.respostas_rapidas?.length ? h("div", { class: "pal-lista" }, x.respostas_rapidas.map((q) => h("span", { class: "selo" }, q))) : null)));
     if (x.tipo === "aguardar_resposta") blocos.push(passo("Espera a pessoa responder", h("p", { class: "passo-txt" }, "As próximas etapas rodam quando ela responder no direct.")));
-    if (x.tipo === "ativar_ia") blocos.push(passo("A Muse assume a conversa", h("p", { class: "passo-txt" }, "Responde dúvidas 24h por dia, com o que você ensinou a ela.")));
+    if (x.tipo === "ativar_ia") blocos.push(passo("A IA assume a conversa", h("p", { class: "passo-txt" }, "Responde dúvidas 24h por dia, com o que você ensinou a ela.")));
     if (x.tipo === "tag") blocos.push(passo("Recebe a etiqueta", h("span", { class: "selo" }, x.tag || "sem nome")));
     if (x.tipo === "humano") blocos.push(passo("Passa para a equipe", h("p", { class: "passo-txt" }, "Robô e IA param, e a conversa aparece para a equipe na Inbox.")));
   }
@@ -2330,7 +2463,7 @@ function celularAuto(a, posts, conta) {
           if (x.respostas_rapidas?.length) corpo.append(h("div", { class: "rapidas" }, x.respostas_rapidas.map((q) => h("span", {}, q))));
         }
         if (x.tipo === "aguardar_resposta") corpo.append(h("div", { class: "bolha dele" }, "Quero!"));
-        if (x.tipo === "ativar_ia") { algo = true; corpo.append(h("div", { class: "bolha minha ia" }, "Muse responde daqui em diante, 24h por dia.")); }
+        if (x.tipo === "ativar_ia") { algo = true; corpo.append(h("div", { class: "bolha minha ia" }, "A IA responde daqui em diante, 24h por dia.")); }
         if (x.tipo === "humano") corpo.append(h("div", { class: "ig-sis" }, "A equipe assume a conversa"));
       }
       if (!algo) corpo.append(h("p", { class: "tel-nota" }, "Esta automação ainda não manda nada no direct."));
@@ -2517,7 +2650,7 @@ function editorAutomacao(inicial, aoSalvar) {
         if (x.respostas_rapidas?.length) itens.push(h("div", { style: "display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap" }, x.respostas_rapidas.map((q) => h("span", { class: "selo" }, q))));
       }
       if (x.tipo === "aguardar_resposta") itens.push(h("div", { class: "previa-sep" }, "espera a resposta"), h("div", { class: "bolha dele" }, "Quero!"));
-      if (x.tipo === "ativar_ia") itens.push(h("div", { class: "bolha minha ia" }, "Muse conversa daqui em diante, 24h por dia."));
+      if (x.tipo === "ativar_ia") itens.push(h("div", { class: "bolha minha ia" }, "A IA conversa daqui em diante, 24h por dia."));
       if (x.tipo === "humano") itens.push(h("div", { class: "previa-sep" }, "equipe assume"));
     }
     previa.replaceChildren(...itens);
@@ -2572,7 +2705,7 @@ function editorAutomacao(inicial, aoSalvar) {
         listaAcoes,
         h("div", { class: "add-acoes" }, Object.entries(ACOES).filter(([k]) => a.gatilho === "comentario" || k !== "resposta_publica").map(([k, [t, ic]]) =>
           h("button", { class: "btn peq", type: "button", onclick: () => { a.acoes.push(novaAcao(k)); pintarForm(); pintarPrevia(); } }, icone(ic), t))),
-        !temDm ? h("p", { class: "dica" }, "Adicione “Mandar no direct” ou “Ativar a IA Muse” para a pessoa receber mensagem.") : null));
+        !temDm ? h("p", { class: "dica" }, "Adicione “Mandar no direct” ou “Ativar a IA” para a pessoa receber mensagem.") : null));
   }
 
   function novaAcao(tipo) {
@@ -2765,11 +2898,11 @@ async function fichaContato(c, { conversa = null, depois } = {}) {
 }
 
 /* =====================================================================
-   Tela: IA Muse (personas + teste)
+   Tela: IA (personas + teste)
    ===================================================================== */
 /* =====================================================================
    Posts do Instagram: tudo o que as contas conectadas publicaram.
-   Cada post pode virar gatilho de automação e é lido pela Muse.
+   Cada post pode virar gatilho de automação e é lido pela IA.
    ===================================================================== */
 const TIPO_POST = { IMAGE: ["Foto", "imagem"], VIDEO: ["Vídeo/Reels", "video"], CAROUSEL_ALBUM: ["Carrossel", "camadas"] };
 async function telaPosts(el) {
@@ -2779,7 +2912,7 @@ async function telaPosts(el) {
   contasIg = estado.contas.filter((c) => c.plataforma === "instagram" && c.status === "ativa");
   if (!contasIg.length) {
     return el.replaceChildren(h("div", { class: "conteudo" }, h("div", { class: "painel vazio" }, icone("imagem"), h("h3", {}, "Nenhum Instagram conectado"),
-      h("p", {}, "Conecte o Instagram deste cliente para ver todos os posts aqui e a Muse conhecer o que foi publicado."),
+      h("p", {}, "Conecte o Instagram deste cliente para ver todos os posts aqui e a IA conhecer o que foi publicado."),
       h("button", { class: "btn primario", onclick: (e) => conectarInstagram(e.currentTarget) }, icone("instagram"), "Conectar Instagram"))));
   }
   const perfil = perfilAtivo();
@@ -2886,7 +3019,7 @@ async function telaPosts(el) {
   }
   el.replaceChildren(h("div", { class: "conteudo" },
     h("div", { class: "cab-tela" },
-      h("p", { class: "dica", style: "font-size:14px;flex:1 1 280px" }, "Tudo o que foi publicado no Instagram deste cliente. A Muse lê estas legendas para responder sobre os posts."),
+      h("p", { class: "dica", style: "font-size:14px;flex:1 1 280px" }, "Tudo o que foi publicado no Instagram deste cliente. A IA lê estas legendas para responder sobre os posts."),
       btnAtualizar),
     h("div", { class: "filtros-posts" },
       contasIg.length > 1 ? h("select", { class: "input", "aria-label": "Conta", onchange: (e) => { filtroConta = e.target.value; carregar(); } },
@@ -2901,7 +3034,7 @@ async function telaIA(el) {
   carregando(el, 2);
   try { estado.personas = await API.personas(estado.ws.id); } catch (e) { return falhou(el, e, () => telaIA(el)); }
   let atual = estado.personas.find((p) => p.padrao) || estado.personas[0] || null;
-  const nova = () => ({ workspace_id: estado.ws.id, nome: "Muse", ativa: true, padrao: !estado.personas.length, modelo: "muse-spark-1.3", esforco: "low",
+  const nova = () => ({ workspace_id: estado.ws.id, nome: "Muse", ativa: true, padrao: !estado.personas.length, modelo: "gpt-5.4-mini", esforco: "low",
     instrucoes: `Você é a Muse, assistente de ${estado.ws.nome}. Fale de forma simpática e direta, como alguém da equipe. Trate por você.`,
     base_conhecimento: "", objetivo: "Tirar dúvidas e levar a pessoa a comprar ou agendar pelo WhatsApp.", link_cta: "", palavras_transbordo: ["atendente", "humano", "reclamação"], usar_posts: true });
   if (!atual) atual = nova();
@@ -2915,12 +3048,12 @@ async function telaIA(el) {
       estado.personas.map((x) => h("button", { class: "filtro", type: "button", "aria-pressed": x.id === p.id ? "true" : "false", onclick: () => { atual = x; pintar(); } }, x.nome, x.padrao ? " · padrão" : "")),
       h("button", { class: "filtro", type: "button", onclick: () => { atual = nova(); atual.nome = "Nova persona"; atual.padrao = false; pintar(); } }, "+ Nova persona"));
     const editor = h("section", { class: "painel" },
-      h("div", { class: "painel-cab" }, h("h2", {}, "Persona"), h("span", { class: "selo ia", style: "margin-left:auto" }, icone("brilho"), (p.modelo || "").startsWith("muse") ? "Muse · Meta" : (p.modelo || "").startsWith("gpt") ? "ChatGPT · OpenAI" : "Claude · Anthropic")),
+      h("div", { class: "painel-cab" }, h("h2", {}, "Persona"), h("span", { class: "selo ia", style: "margin-left:auto" }, icone("brilho"), "ChatGPT · OpenAI")),
       h("div", { class: "painel-corpo grade", style: "gap:var(--e3)" }, seletor,
         h("div", { class: "linha-campos" }, campo("Nome da IA", bind("nome", "input", { maxlength: 40 })),
           campo("Modelo", h("select", { class: "input", onchange: (e) => { p.modelo = e.target.value; pintar(); } },
-            [["muse-spark-1.3", "Muse Spark (Meta) · recomendado"], ["muse-wonder-1.0", "Muse Wonder (Meta) · mais inteligente"], ["gpt-5.4-mini", "ChatGPT (OpenAI)"], ["claude-sonnet-5-5", "Claude Sonnet 5.5 (Anthropic)"], ["claude-opus-5-5", "Claude Opus 5.5 (Anthropic)"]]
-              .map(([v, t]) => h("option", { value: v, selected: p.modelo === v ? true : false }, t))))),
+            [["gpt-5.4-mini", "ChatGPT 5.4 mini (recomendado)"], ["gpt-5.4", "ChatGPT 5.4 (mais inteligente)"]]
+              .map(([v, t]) => h("option", { value: v, selected: (p.modelo === v || (v === "gpt-5.4-mini" && !String(p.modelo || "").startsWith("gpt-5.4"))) ? true : false }, t))))),
         campo("Personalidade e jeito de falar", bind("instrucoes", "textarea", { rows: 4, maxlength: 4000 })),
         campo("Base de conhecimento", bind("base_conhecimento", "textarea", { rows: 7, maxlength: 20000, placeholder: "Preços, horários, endereço, formas de pagamento, prazos, perguntas frequentes…" }),
           "A IA só informa preço, prazo e política que estiverem aqui. O resto ela passa para a equipe."),
@@ -2960,7 +3093,7 @@ async function telaIA(el) {
         if (!hist.length) caixa.replaceChildren();
         hist.push({ direcao: "entrada", texto: t }); entrada.value = "";
         caixa.append(h("div", { class: "bolha dele", style: "align-self:flex-start" }, t));
-        const pens = h("div", { class: "meta" }, "Muse está escrevendo…"); caixa.append(pens); caixa.scrollTop = caixa.scrollHeight;
+        const pens = h("div", { class: "meta" }, "A IA está escrevendo…"); caixa.append(pens); caixa.scrollTop = caixa.scrollHeight;
         btn.disabled = true;
         try {
           const r = await API.testarIA(p.id, hist);
@@ -2983,8 +3116,8 @@ async function telaIA(el) {
    ===================================================================== */
 const CANAIS = [
   { k: "instagram", nome: "Instagram", login: "meta",
-    desc: "Todo comentário pode virar conversa no direct, e a IA Muse responde 24 horas por dia.",
-    pode: ["Comentário vira mensagem no direct", "Resposta pública ao comentário", "Respostas e menções em stories", "IA Muse no direct"],
+    desc: "Todo comentário pode virar conversa no direct, e a IA responde 24 horas por dia.",
+    pode: ["Comentário vira mensagem no direct", "Resposta pública ao comentário", "Respostas e menções em stories", "IA no direct"],
     regra: "Depois de um comentário, cabe 1 mensagem no direct até a pessoa responder. Mensagens normais só até 24h depois da última mensagem dela (até 7 dias quando a equipe responde).",
     passos: ["O Instagram precisa ser profissional (Empresa ou Criador).", "Entrar com Instagram: o cliente faz login com o usuário e a senha dele na página oficial do Instagram e escolhe a conta. Não precisa de Página do Facebook.", "Ou Conectar pelo Facebook: entre com o Facebook que administra a Página ligada ao Instagram e marque quais contas são deste cliente."] },
   { k: "tiktok", nome: "TikTok", login: "tiktok",
@@ -2993,31 +3126,31 @@ const CANAIS = [
     regra: "A TikTok só libera mensagens automáticas para parceiros aprovados do Business Messaging, e só responde quem escreveu primeiro, em até 48h.",
     passos: ["Clique em Conectar e entre com a conta do TikTok do cliente.", "Autorize o Samps Flow."] },
   { k: "whatsapp", nome: "WhatsApp",
-    desc: "Atenda pelo WhatsApp oficial (API da Meta) com automações por palavra-chave e a IA Muse.",
-    pode: ["Automações por palavra ou qualquer mensagem", "IA Muse respondendo 24h", "Botões com link e respostas rápidas (em texto)"], nao: ["Mensagem para quem não falou nas últimas 24h (exige modelo aprovado)"],
+    desc: "Atenda pelo WhatsApp oficial (API da Meta) com automações por palavra-chave e a IA.",
+    pode: ["Automações por palavra ou qualquer mensagem", "IA respondendo 24h", "Botões com link e respostas rápidas (em texto)"], nao: ["Mensagem para quem não falou nas últimas 24h (exige modelo aprovado)"],
     regra: "O WhatsApp só deixa responder até 24h depois da última mensagem da pessoa. Depois disso, só com modelos aprovados pela Meta.",
     passos: ["No Meta for Developers, abra o seu app e adicione o produto WhatsApp.", "Em WhatsApp > Configuração da API, copie o ID do número e o ID da conta do WhatsApp Business.", "Em Configurações do Negócio > Usuários do sistema, gere um token permanente com as permissões whatsapp_business_messaging e whatsapp_business_management.", "No app, em WhatsApp > Configuração, use o mesmo webhook da Meta do Samps Flow e assine o campo messages."],
     campos: [{ n: "phone_number_id", r: "ID do número (Phone Number ID)", ph: "Ex.: 106540352242922", modo: "numeric" }, { n: "waba_id", r: "ID da conta WhatsApp Business (WABA ID)", ph: "Ex.: 102290129340398", modo: "numeric" }, { n: "token", r: "Token de acesso permanente", segredo: true }] },
   { k: "facebook", nome: "Messenger", login: "meta",
     desc: "Comentários na Página do Facebook viram conversa no Messenger, com automações e IA.",
-    pode: ["Comentário na Página vira mensagem no Messenger", "Resposta pública ao comentário", "IA Muse no Messenger"],
+    pode: ["Comentário na Página vira mensagem no Messenger", "Resposta pública ao comentário", "IA no Messenger"],
     regra: "Mesma regra do Instagram: 1 mensagem por comentário até a pessoa responder e janela de 24h para mensagens normais.",
     passos: ["Clique em Conectar e entre com o Facebook de quem administra a Página.", "Marque a Página na tela de permissão. O Instagram ligado a ela conecta junto."] },
   { k: "sms", nome: "SMS",
     desc: "Receba e responda SMS por um número da Twilio, com automações e IA.",
-    pode: ["Automações por palavra ou qualquer mensagem", "IA Muse respondendo 24h", "Sem janela de 24h"],
+    pode: ["Automações por palavra ou qualquer mensagem", "IA respondendo 24h", "Sem janela de 24h"],
     regra: "Cada SMS é cobrado pela Twilio. Quem responder PARAR ou STOP deixa de receber mensagens automáticas.",
     passos: ["Crie uma conta na Twilio e compre um número com SMS.", "Copie o Account SID e o Auth Token no painel da Twilio.", "Preencha abaixo. O Samps Flow configura o número sozinho para receber as mensagens."],
     campos: [{ n: "account_sid", r: "Account SID", ph: "AC…" }, { n: "auth_token", r: "Auth Token", segredo: true }, { n: "numero", r: "Número da Twilio", ph: "+5585999999999", modo: "tel" }] },
   { k: "email", nome: "E-mail",
-    desc: "Responda e-mails automaticamente com a IA Muse, pela Resend.",
-    pode: ["Recebe e-mails e responde no mesmo assunto", "IA Muse respondendo 24h", "Sem janela de 24h"],
+    desc: "Responda e-mails automaticamente com a IA, pela Resend.",
+    pode: ["Recebe e-mails e responde no mesmo assunto", "IA respondendo 24h", "Sem janela de 24h"],
     regra: "O domínio do remetente precisa estar verificado na Resend. E-mails de no-reply e respostas automáticas são ignorados para não criar loop.",
     passos: ["Na Resend, adicione e verifique o seu domínio e ative o recebimento de e-mails nele.", "Crie uma chave de API com acesso total.", "Conecte abaixo. Depois crie na Resend um webhook do evento email.received com o endereço que vai aparecer aqui, e cole o segredo dele (Signing secret) reconectando o canal."],
     campos: [{ n: "api_key", r: "Chave da API da Resend", ph: "re_…", segredo: true }, { n: "remetente", r: "E-mail que envia e recebe", ph: "contato@seudominio.com.br", modo: "email" }, { n: "nome_remetente", r: "Nome do remetente", ph: "Studio Bella Pele", opcional: true }, { n: "segredo_webhook", r: "Segredo do webhook (Signing secret)", ph: "whsec_…", segredo: true, opcional: true }] },
   { k: "telegram", nome: "Telegram",
-    desc: "Um bot do Telegram atendendo com automações e a IA Muse.",
-    pode: ["Automações por palavra ou qualquer mensagem", "IA Muse respondendo 24h", "Botões com link", "Sem janela de 24h"], nao: ["Grupos (só conversas privadas com o bot)"],
+    desc: "Um bot do Telegram atendendo com automações e a IA.",
+    pode: ["Automações por palavra ou qualquer mensagem", "IA respondendo 24h", "Botões com link", "Sem janela de 24h"], nao: ["Grupos (só conversas privadas com o bot)"],
     regra: "A pessoa precisa iniciar a conversa com o bot (tocar em Começar) antes de receber mensagens.",
     passos: ["No Telegram, fale com o @BotFather e envie /newbot.", "Escolha o nome e o @ do bot.", "Copie o token que ele enviar e cole abaixo. O webhook é ligado sozinho."],
     campos: [{ n: "token", r: "Token do bot", ph: "123456789:AA…", segredo: true }] },
@@ -3025,7 +3158,7 @@ const CANAIS = [
 const URL_FUNCAO = (CFG.supabaseUrl || "https://SEU-PROJETO.supabase.co") + "/functions/v1/samps-flow";
 
 /* Cartão "Teste de integração": mostra o que já está configurado no servidor e,
-   ao clicar em Testar, confere de verdade as chaves da Muse (Claude), da Meta e do TikTok. */
+   ao clicar em Testar, confere de verdade as chaves do ChatGPT, da Meta e do TikTok. */
 // Status das chaves do servidor, guardado por 1 minuto (evita chamar a cada troca de tela)
 let _statusCache = null;
 async function statusServidor() {
@@ -3049,7 +3182,7 @@ function cartaoStatus() {
   const ITENS = [
     ["servidor", "Servidor do Samps Flow", "Online", "Fora do ar"],
     ["cifragem", "Cofre dos tokens (TOKEN_ENC_KEY)", "Configurado", "Falta a chave de 32 bytes"],
-    ["muse", "IA Muse (Claude)", "Chave preenchida", "Falta ANTHROPIC_API_KEY"],
+    ["ia", "IA do painel (ChatGPT)", "Chave preenchida", "Falta OPENAI_API_KEY"],
     ["meta", "App da Meta (Instagram, Messenger, WhatsApp)", "Chaves preenchidas", "Faltam META_APP_ID, META_APP_SECRET ou META_VERIFY_TOKEN"],
     ["instagram_login", "Entrar com Instagram", "Chaves preenchidas", "Faltam META_APP_ID, META_APP_SECRET ou META_IG_CONFIG_ID"],
     ["tiktok", "App do TikTok", "Chaves preenchidas", "Faltam TIKTOK_CLIENT_KEY ou TIKTOK_CLIENT_SECRET"],
