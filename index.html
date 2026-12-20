@@ -101,7 +101,7 @@ textarea.input{resize:vertical;min-height:84px;line-height:1.45}
 /* ---------- Login ---------- */
 .login{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:1fr;background:var(--papel)}
 @media(min-width:960px){.login{grid-template-columns:1.1fr 1fr}}
-.login-arte{display:none;position:relative;overflow:hidden;isolation:isolate;background:#1D4ED8;color:#fff;padding:var(--e6);flex-direction:column;justify-content:space-between;gap:var(--e5)}
+.login-arte{display:none;position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(120% 80% at 20% 0%,#1D4ED8 0%,rgba(29,78,216,.35) 38%,transparent 70%),linear-gradient(180deg,#0F1F42,#0A1630);color:#fff;padding:var(--e6);flex-direction:column;justify-content:space-between;gap:var(--e5)}
 @media(min-width:960px){.login-arte{display:flex}}
 .login-arte h1{font:700 clamp(36px,4vw,56px)/1.02 var(--fonte-titulo);letter-spacing:-.02em;max-width:12ch}
 .login-arte h1 em{font-style:normal;color:#BFD3FF}
@@ -789,6 +789,94 @@ tbody tr:hover{background:color-mix(in srgb,var(--superficie-2) 60%,transparent)
 .opc-perfil.arrastando{opacity:.45}
 .com-arraste .opc-conta{outline:1px dashed var(--linha-forte);outline-offset:-2px}
 .opc-conta.alvo-soltar{background:var(--primaria-clara);outline:2px solid var(--primaria);outline-offset:-2px}
+
+/* ---------- Abertura (antes do login) ---------- */
+.abertura{position:fixed;inset:0;overflow:hidden;isolation:isolate;background:#060E24;color:#fff;display:grid;grid-template-rows:auto 1fr auto;font-family:var(--fonte)}
+.ab-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.abertura::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 50% at 50% 42%,rgba(29,78,216,.28),transparent 70%),linear-gradient(180deg,transparent 60%,rgba(6,14,36,.85))}
+.ab-topo{display:flex;align-items:center;justify-content:space-between;padding:28px clamp(20px,5vw,64px);animation:ab-desce .8s cubic-bezier(.2,.7,.2,1) both}
+.ab-topo .logo{filter:brightness(0) invert(1)}
+.ab-pular{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 8px 0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#fff;font:600 14px var(--fonte);cursor:pointer;transition:background var(--t),border-color var(--t)}
+.ab-pular:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.32)}
+.ab-pular kbd{font:600 11px var(--fonte);color:#A9B7D6;border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:2px 6px}
+.ab-centro{align-self:center;justify-self:center;text-align:center;display:grid;justify-items:center;gap:24px;padding:0 20px;max-width:980px;position:relative;z-index:2}
+.ab-selo{display:inline-flex;align-items:center;gap:10px;font:600 12px var(--fonte);letter-spacing:.14em;text-transform:uppercase;color:#BFD3FF;padding:8px 14px;border-radius:999px;border:1px solid rgba(191,211,255,.22);background:rgba(15,31,66,.5);backdrop-filter:blur(6px);animation:ab-sobe .8s .1s cubic-bezier(.2,.7,.2,1) both}
+.ab-selo i{width:7px;height:7px;border-radius:50%;background:#4ADE80;box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:pulso 1.8s ease-out infinite}
+.ab-tit{font:800 clamp(44px,8.4vw,112px)/.98 var(--fonte-titulo);letter-spacing:-.045em;margin:0}
+.ab-tit .linha{display:block;overflow:hidden;padding-bottom:.06em}
+.ab-tit .linha > span{display:inline-block;animation:ab-revela 1s cubic-bezier(.2,.8,.2,1) both}
+.ab-tit .linha:nth-child(2) > span{animation-delay:.14s}
+.ab-tit em{font-style:normal;color:transparent;-webkit-text-stroke:2px #8FB0FF;position:relative}
+.ab-tit em::after{content:"";position:absolute;left:0;right:0;bottom:.06em;height:.08em;border-radius:99px;background:#3B6CF5;transform-origin:left;animation:ab-risca .9s .9s cubic-bezier(.2,.8,.2,1) both}
+.ab-sub{max-width:52ch;font-size:clamp(15px,1.6vw,18px);line-height:1.55;color:#A9B7D6;animation:ab-sobe .9s .35s cubic-bezier(.2,.7,.2,1) both}
+.ab-acoes{display:flex;align-items:center;gap:20px;flex-wrap:wrap;justify-content:center;animation:ab-sobe .9s .5s cubic-bezier(.2,.7,.2,1) both}
+/* Zona maior que o botão: o botão "sente" o mouse antes de ele chegar */
+.ab-zona{padding:28px;margin:-28px;display:grid;place-items:center}
+.ab-magnetico{position:relative;overflow:hidden;isolation:isolate;width:168px;height:168px;border-radius:50%;border:0;cursor:pointer;background:#1D4ED8;color:#fff;font:700 18px var(--fonte-titulo);letter-spacing:-.01em;
+  box-shadow:0 0 0 1px rgba(143,176,255,.35),0 20px 60px -12px rgba(29,78,216,.75);transition:transform .45s cubic-bezier(.2,.9,.25,1.2),box-shadow .3s}
+.ab-magnetico::before{content:"";position:absolute;z-index:-1;left:var(--mx,50%);top:var(--my,50%);width:0;height:0;border-radius:50%;background:#fff;transform:translate(-50%,-50%);transition:width .45s cubic-bezier(.2,.8,.2,1),height .45s cubic-bezier(.2,.8,.2,1)}
+.ab-magnetico:hover::before{width:380px;height:380px}
+.ab-magnetico:hover{color:#0A1630;box-shadow:0 0 0 1px rgba(255,255,255,.6),0 24px 70px -10px rgba(143,176,255,.6)}
+.ab-magnetico:focus-visible{outline:2px solid #fff;outline-offset:6px}
+.ab-mag-txt{display:inline-flex;align-items:center;gap:8px;transition:transform .45s cubic-bezier(.2,.9,.25,1.2)}
+.ab-mag-txt svg.i{width:20px;height:20px;transition:transform .3s}
+.ab-magnetico:hover .ab-mag-txt svg.i{transform:translateX(4px)}
+.ab-magnetico::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:1px solid rgba(143,176,255,.35);animation:ab-anel 2.6s ease-out infinite;z-index:-2}
+.ab-link{background:none;border:0;color:#DCE6FF;font:600 15px var(--fonte);cursor:pointer;padding:10px 4px;position:relative}
+.ab-link::after{content:"";position:absolute;left:4px;right:4px;bottom:6px;height:1px;background:currentColor;transform:scaleX(.3);transform-origin:left;transition:transform var(--t)}
+.ab-link:hover::after,.ab-link:focus-visible::after{transform:scaleX(1)}
+/* Fluxo comentário → direct → link, atrás do conteúdo */
+.ab-fluxo{position:absolute;left:0;right:0;bottom:64px;height:220px;z-index:1;pointer-events:none;animation:ab-surge 1.2s .7s ease both}
+.ab-trilha{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ab-trilha .base{fill:none;stroke:rgba(143,176,255,.14);stroke-width:1.5}
+.ab-trilha .traco{fill:none;stroke:#8FB0FF;stroke-width:1.5;stroke-dasharray:6 10;animation:ab-corre 1.6s linear infinite;opacity:.55}
+.ab-trilha .ponto{fill:#fff;filter:drop-shadow(0 0 8px #8FB0FF)}
+.ab-chip{position:absolute;display:flex;align-items:center;gap:10px;padding:10px 14px 10px 10px;border-radius:14px;background:rgba(15,31,66,.72);border:1px solid rgba(191,211,255,.18);backdrop-filter:blur(8px);box-shadow:0 20px 40px -20px rgba(0,0,0,.6);font-size:13px;animation:flutua 6s ease-in-out infinite}
+.ab-chip strong{display:block;font-weight:600;color:#fff}
+.ab-chip small{display:block;color:#A9B7D6;font-size:12px}
+.ab-chip-ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#1D4ED8;color:#fff}
+.ab-chip-ic svg.i{width:16px;height:16px}
+.ab-chip.c1{left:3%;bottom:10px}
+.ab-chip.c2{left:70%;bottom:-6px;animation-delay:-2s}
+.ab-chip.c3{right:3%;top:-30px;animation-delay:-4s}
+.ab-rodape{display:flex;justify-content:center;gap:28px;padding:22px;color:#6F80A6;font-size:13px;position:relative;z-index:2;animation:ab-sobe .9s .8s ease both}
+.ab-rodape span{display:inline-flex;align-items:center;gap:8px}
+.ab-rodape svg.i{width:16px;height:16px}
+/* Cortina azul que cresce a partir do botão */
+.ab-cortina{position:absolute;inset:0;z-index:10;background:#1D4ED8;clip-path:circle(0 at var(--x,50%) var(--y,50%));pointer-events:none}
+.abertura.saindo .ab-cortina{animation:ab-cortina .65s cubic-bezier(.7,0,.2,1) forwards}
+.abertura.saindo .ab-centro{transform:scale(.96);opacity:.4;transition:transform .6s,opacity .6s}
+.login.entrando .login-arte{animation:ab-cortina-sai .7s cubic-bezier(.2,.7,.2,1) both}
+.login.entrando .login-form form > *{animation:ab-sobe .6s cubic-bezier(.2,.7,.2,1) both}
+.login.entrando .login-form form > *:nth-child(2){animation-delay:.05s}.login.entrando .login-form form > *:nth-child(3){animation-delay:.1s}
+.login.entrando .login-form form > *:nth-child(n+4){animation-delay:.15s}
+@keyframes ab-revela{from{transform:translateY(105%)}}
+@keyframes ab-sobe{from{opacity:0;transform:translateY(18px)}}
+@keyframes ab-desce{from{opacity:0;transform:translateY(-12px)}}
+@keyframes ab-surge{from{opacity:0}}
+@keyframes ab-risca{from{transform:scaleX(0)}}
+@keyframes ab-corre{to{stroke-dashoffset:-32}}
+@keyframes ab-anel{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+@keyframes ab-cortina{to{clip-path:circle(150% at var(--x,50%) var(--y,50%))}}
+@keyframes ab-cortina-sai{from{filter:brightness(1.15)}}
+@media(max-width:760px){
+  .ab-fluxo{bottom:120px;height:70px;opacity:.9}
+  .ab-fluxo svg{display:none}
+  .ab-chip.c2,.ab-chip.c3{display:none}.ab-chip.c1{left:50%;bottom:0;margin-left:-110px;width:220px}
+  .ab-selo{font-size:11px;letter-spacing:.1em;padding:7px 12px}
+  .ab-magnetico{width:132px;height:132px;font-size:16px}
+  .ab-rodape{gap:16px;flex-wrap:wrap;font-size:12px}
+  .ab-pular kbd{display:none}
+}
+@media(max-height:700px){.ab-fluxo{display:none}}
+.abertura.estatica *{animation:none!important}
+/* Abas Entrar | Criar conta */
+.abas-login{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:12px;background:var(--superficie-2);border:1px solid var(--linha)}
+.abas-login button{position:relative;z-index:1;height:38px;border:0;background:none;border-radius:9px;font:600 14px var(--fonte);color:var(--tinta-3);cursor:pointer;transition:color var(--t)}
+.abas-login button[aria-selected="true"]{color:var(--tinta)}
+.abas-indicador{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:9px;background:var(--superficie);box-shadow:var(--sombra-2);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.abas-login.dir .abas-indicador{transform:translateX(100%)}
 </style>
 </head>
 <body>
@@ -1410,7 +1498,8 @@ async function iniciar() {
     catch (e) { RETORNO_FB.erro = "Não foi possível entrar com o Facebook: " + e.message; }
   }
   const s = await API.sessao();
-  if (!s) return renderLogin();
+  // Sem sessão: abertura animada (uma vez por visita), depois a tela de entrar/cadastrar
+  if (!s) return (ERRO_OAUTH_INICIAL || RETORNO_FB?.erro || sessionStorage.getItem("samps-abertura-vista")) ? renderLogin() : renderAbertura();
   await carregarWorkspaces();
   if (RETORNO_FB?.ligado) { toast("Facebook ligado. Agora você também entra com ele."); modalContasAcesso(); }
   else if (RETORNO_FB?.erro && !RETORNO_FB.mostrado) { RETORNO_FB.mostrado = true; toast(RETORNO_FB.erro, "erro"); }
@@ -1467,7 +1556,7 @@ const RETORNO_FB = (() => {
   return { token: p.get("fb_token"), ligado: p.get("fb_ligado") === "1", erro: p.get("fb_erro") };
 })();
 
-function renderLogin() {
+function renderLogin(modoInicial = "entrar") {
   // Três modos na mesma tela: entrar, criar conta e recuperar senha.
   let modo = "entrar";
   const erro = h("div", { class: "erro-caixa oculto", role: "alert" });
@@ -1494,8 +1583,14 @@ function renderLogin() {
   const btn = h("button", { class: "btn primario", type: "submit" }, "Entrar");
   const alternar = h("button", { class: "btn fantasma", type: "button", onclick: () => trocar(modo === "entrar" ? "cadastrar" : "entrar") }, "Ainda não tenho conta");
   const esqueci = h("button", { class: "link-sutil", type: "button", onclick: () => trocar(modo === "recuperar" ? "entrar" : "recuperar") }, "Esqueci minha senha");
+  // Abas Entrar | Criar conta no topo do formulário
+  const abaEntrar = h("button", { type: "button", role: "tab", onclick: () => trocar("entrar") }, "Entrar");
+  const abaCriar = h("button", { type: "button", role: "tab", onclick: () => trocar("cadastrar") }, "Criar conta");
+  const abas = h("div", { class: "abas-login", role: "tablist", "aria-label": "Entrar ou criar conta" }, abaEntrar, abaCriar, h("span", { class: "abas-indicador", "aria-hidden": "true" }));
   function trocar(m) {
     modo = m; erro.classList.add("oculto");
+    abaEntrar.setAttribute("aria-selected", String(m !== "cadastrar")); abaCriar.setAttribute("aria-selected", String(m === "cadastrar"));
+    abas.classList.toggle("dir", m === "cadastrar"); abas.classList.toggle("oculto", m === "recuperar");
     const t = { entrar: ["Entre no painel", "Automações de direct para as contas dos seus clientes.", "Entrar", "Ainda não tenho conta", "Esqueci minha senha"],
       cadastrar: ["Crie sua conta", "Use seu e-mail e uma senha com pelo menos 8 caracteres.", "Criar conta", "Já tenho conta", "Esqueci minha senha"],
       recuperar: ["Recuperar senha", "Enviaremos um link para você criar uma senha nova.", "Enviar link", "Ainda não tenho conta", "Voltar para entrar"] }[m];
@@ -1518,6 +1613,7 @@ function renderLogin() {
     } finally { btn.disabled = false; }
   } },
     h("div", { class: "marca" }, logo(40)),
+    abas,
     h("div", {}, titulo, sub),
     DEMO ? h("p", { class: "aviso-demo" }, "Prévia com dados de exemplo: entre com qualquer e-mail e uma senha de 8 caracteres.") : null,
     erro, social,
@@ -1527,6 +1623,7 @@ function renderLogin() {
   $("#raiz").replaceChildren(h("div", { class: "login" },
     arteLogin(),
     h("section", { class: "login-form" }, form)));
+  trocar(modoInicial);
   if (ERRO_OAUTH_INICIAL) { mostrarErro(msgErroOAuth(ERRO_OAUTH_INICIAL)); history.replaceState(null, "", location.pathname); }
   if (RETORNO_FB?.erro && !RETORNO_FB.mostrado) { RETORNO_FB.mostrado = true; mostrarErro(RETORNO_FB.erro); }
   email.focus();
@@ -1589,6 +1686,114 @@ function arteLogin() {
   if (reduzir) montarEstatico(CENAS_LOGIN[0]);
   else requestAnimationFrame(() => rodar());
   return arte;
+}
+
+/* =====================================================================
+   Abertura (antes do login): fundo em fluxo, título que se revela e um
+   botão magnético que segue o mouse. "Começar" abre o cadastro; "Já tenho
+   conta" abre o entrar. Nada de IA aqui (pedido do Kaleb).
+   ===================================================================== */
+function renderAbertura() {
+  const reduzir = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  sessionStorage.setItem("samps-abertura-vista", "1");
+  const canvas = h("canvas", { class: "ab-canvas", "aria-hidden": "true" });
+  const seta = icone("mover");
+  const mag = h("button", { class: "ab-magnetico", type: "button" }, h("span", { class: "ab-mag-txt" }, "Começar", seta));
+  const zona = h("div", { class: "ab-zona" }, mag);
+  const jaTenho = h("button", { class: "ab-link", type: "button" }, "Já tenho conta");
+  const chip = (cls, ic, t1, t2) => h("div", { class: "ab-chip " + cls }, h("span", { class: "ab-chip-ic" }, icone(ic)), h("span", {}, h("strong", {}, t1), h("small", {}, t2)));
+  const fluxo = h("div", { class: "ab-fluxo", "aria-hidden": "true" },
+    chip("c1", "balao", "@ju.martins comentou", "“eu quero!”"),
+    chip("c2", "enviar", "Direct enviado", "6 segundos depois"),
+    chip("c3", "link", "Link aberto", "+1 contato novo"));
+  // Linha curva que liga os três cartões, com um ponto que corre por ela
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 1000 300"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("class", "ab-trilha");
+  const d = "M40 230 C 220 230, 260 70, 500 90 S 820 240, 960 120";
+  for (const [cls, extra] of [["base", {}], ["traco", {}]]) { const p = document.createElementNS(ns, "path"); p.setAttribute("d", d); p.setAttribute("class", cls); svg.append(p); }
+  const ponto = document.createElementNS(ns, "circle"); ponto.setAttribute("r", "5"); ponto.setAttribute("class", "ponto");
+  const mov = document.createElementNS(ns, "animateMotion"); mov.setAttribute("dur", "4.5s"); mov.setAttribute("repeatCount", "indefinite"); mov.setAttribute("path", d);
+  ponto.append(mov); svg.append(ponto); fluxo.prepend(svg);
+
+  const cortina = h("div", { class: "ab-cortina", "aria-hidden": "true" });
+  const raiz = h("div", { class: "abertura" + (reduzir ? " estatica" : ""), role: "region", "aria-label": "Boas-vindas ao Samps Flow" },
+    canvas,
+    h("header", { class: "ab-topo" }, h("div", { class: "marca" }, logo(34)),
+      h("button", { class: "ab-pular", type: "button", onclick: () => sair("entrar") }, "Entrar", h("kbd", {}, "Esc"))),
+    h("main", { class: "ab-centro" },
+      h("p", { class: "ab-selo" }, h("i"), "Automação de comentários e directs"),
+      h("h1", { class: "ab-tit" },
+        h("span", { class: "linha" }, h("span", {}, "Cada comentário")),
+        h("span", { class: "linha" }, h("span", {}, "vira ", h("em", {}, "conversa"), "."))),
+      h("p", { class: "ab-sub" }, "Os perfis de Instagram e TikTok dos seus clientes respondendo sozinhos, do jeito que você definir."),
+      h("div", { class: "ab-acoes" }, zona, jaTenho)),
+    fluxo,
+    h("footer", { class: "ab-rodape" },
+      h("span", {}, icone("instagram"), "Instagram"), h("span", {}, icone("tiktok"), "TikTok"), h("span", {}, icone("whatsapp"), "WhatsApp"), h("span", {}, icone("messenger"), "Messenger")),
+    cortina);
+
+  // ---- saída: círculo azul que cresce a partir do botão e abre o formulário ----
+  let saindo = false;
+  function sair(modo, origem) {
+    if (saindo) return; saindo = true;
+    document.removeEventListener("keydown", tecla);
+    const r = (origem || mag).getBoundingClientRect();
+    cortina.style.setProperty("--x", r.left + r.width / 2 + "px");
+    cortina.style.setProperty("--y", r.top + r.height / 2 + "px");
+    const ir = () => { renderLogin(modo); document.querySelector(".login")?.classList.add("entrando"); };
+    if (reduzir) return ir();
+    raiz.classList.add("saindo");
+    setTimeout(ir, 650);
+  }
+  mag.addEventListener("click", () => sair("cadastrar", mag));
+  jaTenho.addEventListener("click", () => sair("entrar", jaTenho));
+  const tecla = (e) => { if (e.key === "Escape") sair("entrar"); };
+  document.addEventListener("keydown", tecla);
+
+  // ---- botão magnético: segue o mouse quando ele chega perto ----
+  if (!reduzir && matchMedia("(hover: hover)").matches) {
+    zona.addEventListener("mousemove", (e) => {
+      const r = mag.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      mag.style.transform = `translate(${dx * 0.35}px, ${dy * 0.45}px)`;
+      mag.firstChild.style.transform = `translate(${dx * 0.15}px, ${dy * 0.2}px)`;
+      mag.style.setProperty("--mx", e.clientX - r.left + "px"); mag.style.setProperty("--my", e.clientY - r.top + "px");
+    });
+    zona.addEventListener("mouseleave", () => { mag.style.transform = ""; mag.firstChild.style.transform = ""; });
+  }
+
+  $("#raiz").replaceChildren(raiz);
+
+  // ---- fundo: partículas que correm em ondas da esquerda para a direita ----
+  const ctx = canvas.getContext("2d");
+  let W = 0, H = 0, dpr = 1, mx = 0, my = 0;
+  const parts = [];
+  function medir() {
+    dpr = Math.min(2, devicePixelRatio || 1); W = raiz.clientWidth; H = raiz.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    parts.length = 0;
+    const n = Math.round(Math.min(140, (W * H) / 9000));
+    for (let i = 0; i < n; i++) parts.push({ x: Math.random() * W, y: Math.random() * H, v: 0.4 + Math.random() * 1.1, f: Math.random() * 6.28, a: 0.15 + Math.random() * 0.45 });
+  }
+  medir();
+  addEventListener("resize", medir);
+  raiz.addEventListener("mousemove", (e) => { mx = e.clientX / W - 0.5; my = e.clientY / H - 0.5; });
+  function quadro(t) {
+    if (!raiz.isConnected) { removeEventListener("resize", medir); return; }
+    if (!document.hidden) {
+      ctx.fillStyle = "rgba(6,14,36,0.16)"; ctx.fillRect(0, 0, W, H); // rastro que some devagar
+      for (const p of parts) {
+        const ang = Math.sin(p.y * 0.006 + t * 0.0004 + p.f) * 0.6 + my * 0.8;
+        p.x += Math.cos(ang) * p.v * (1 + mx * 0.6); p.y += Math.sin(ang) * p.v * 0.6;
+        if (p.x > W + 10) { p.x = -10; p.y = Math.random() * H; } if (p.y < -10) p.y = H + 10; if (p.y > H + 10) p.y = -10;
+        ctx.fillStyle = `rgba(143,176,255,${p.a})`; ctx.fillRect(p.x, p.y, 1.6, 1.6);
+      }
+    }
+    requestAnimationFrame(quadro);
+  }
+  ctx.fillStyle = "#060E24"; ctx.fillRect(0, 0, W, H);
+  if (reduzir) { for (const p of parts) { ctx.fillStyle = `rgba(143,176,255,${p.a})`; ctx.fillRect(p.x, p.y, 1.6, 1.6); } }
+  else requestAnimationFrame(quadro);
 }
 
 // Aberta pelo link do e-mail de recuperação (evento PASSWORD_RECOVERY do Supabase).
