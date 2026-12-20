@@ -778,6 +778,17 @@ tbody tr:hover{background:color-mix(in srgb,var(--superficie-2) 60%,transparent)
   .kpi-ic{width:30px;height:30px}
   main{padding-bottom:96px}
 }
+
+/* Arrastar perfil para outro cliente */
+.opc-perfil .alca{display:none;color:var(--tinta-3);margin-left:-18px;width:14px;flex:none}
+.opc-perfil .alca svg.i{width:14px;height:14px}
+@media(hover:hover){.opc-perfil:hover .alca{display:inline-flex}.opc-perfil[draggable="true"]{cursor:grab}}
+.opc-perfil .mover{opacity:0;transition:opacity var(--t)}
+.opc-perfil:hover .mover,.opc-perfil:focus-within .mover{opacity:1}
+@media(hover:none){.opc-perfil .mover{opacity:1}}
+.opc-perfil.arrastando{opacity:.45}
+.com-arraste .opc-conta{outline:1px dashed var(--linha-forte);outline-offset:-2px}
+.opc-conta.alvo-soltar{background:var(--primaria-clara);outline:2px solid var(--primaria);outline-offset:-2px}
 </style>
 </head>
 <body>
@@ -831,6 +842,8 @@ tbody tr:hover{background:color-mix(in srgb,var(--superficie-2) 60%,transparent)
   <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
   <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-arrastar" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></symbol>
+  <symbol id="i-mover" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
   <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
   <symbol id="i-trocar" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></symbol>
 </svg>
@@ -994,6 +1007,15 @@ function criarApiReal() {
       return ok(ws).map((w) => ({ ...w, fixado: fixadas.has(w.id), perfis: perfis.filter((c) => c.workspace_id === w.id) }));
     },
     async fixar(ws, valor) { ok(await sb.rpc("fixar_workspace", { ws, valor })); },
+    // Move o perfil (e a Página do Facebook ligada a ele) para outro cliente, com automações, conversas e postagens
+    async moverPerfil(contaId, destino) { return ok(await sb.rpc("mover_perfil", { p_conta: contaId, p_destino: destino })); },
+    // Vídeos no ar da conta TikTok (função samps-flow-tiktok)
+    async sincronizarVideosTikTok(contaId) {
+      const { data, error } = await sb.functions.invoke("samps-flow-tiktok", { body: { conta_id: contaId } });
+      if (error) { let msg = error.message; try { msg = (await error.context.json()).erro || msg; } catch (_) {} throw new Error(msg); }
+      if (data?.erro) throw new Error(data.erro);
+      return data;
+    },
     async conectarCanal(ws, canal, dados) { return fn("conectar-canal", { workspace_id: ws, canal, dados }); },
     async criarWorkspace(nome) { return ok(await sb.from("workspaces").insert({ nome }).select().single()); },
     async metricas(ws, conta, dias) { return ok(await sb.rpc("metricas_perfil", { ws, p_conta: conta || null, dias })); },
@@ -1083,6 +1105,7 @@ function criarApiDemo() {
   const agora = Date.now(), min = 60_000, hora = 3600_000;
   const id = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
   const ws = { id: "ws1", nome: "Studio Bella Pele (exemplo)", limite_ia_mes: 5000, plano: "free", fixado: true };
+  const movidosDemo = [];
   const outrasContas = [
     { id: "ws2", nome: "Casa & Cia Móveis", plano: "pro" }, { id: "ws3", nome: "Clínica Sorriso Leve", plano: "free" },
     { id: "ws4", nome: "Prisma Concursos", plano: "free" }, { id: "ws5", nome: "Ateliê Entre Linhas", plano: "free" },
@@ -1092,6 +1115,7 @@ function criarApiDemo() {
     { id: "c2", workspace_id: "ws1", plataforma: "facebook", nome: "Studio Bella Pele", username: null, status: "ativa", ia_responde_tudo: false, persona_id: null },
     { id: "c3", workspace_id: "ws1", plataforma: "whatsapp", nome: "Studio Bella Pele", username: "+55 11 90000-0000", status: "ativa", ia_responde_tudo: true, persona_id: null, config: { numero: "+55 11 90000-0000" } },
     { id: "c4", workspace_id: "ws1", plataforma: "telegram", nome: "Bella Pele Atendimento", username: "bellapele_bot", status: "ativa", ia_responde_tudo: false, persona_id: null },
+    { id: "c-tt", workspace_id: "ws1", plataforma: "tiktok", nome: "Bella Pele no TikTok", username: "bellapele.tiktok", status: "ativa", ia_responde_tudo: false, persona_id: null, posts_sincronizados_em: new Date().toISOString() },
   ];
   // Capa de exemplo desenhada em SVG (no painel real a imagem vem do Instagram)
   const capaDemo = (leg, i) => {
@@ -1117,6 +1141,11 @@ function criarApiDemo() {
     id: "po" + i, workspace_id: "ws1", conta_id: "c1", external_id: "1790000000000" + i, tipo: tipo === "REELS" ? "VIDEO" : tipo, legenda,
     media_url: capaDemo(legenda, i), thumbnail_url: capaDemo(legenda, i), permalink: "https://www.instagram.com/", curtidas, comentarios_qtd,
     publicado_em: new Date(Date.now() - dias * 86400000).toISOString(), sincronizado_em: new Date().toISOString() }));
+  // Vídeos de exemplo do TikTok (no painel real vêm da Display API, função samps-flow-tiktok)
+  [["Rotina de skincare em 30 segundos (exemplo)", 2, 1840, 77], ["Responde: limpeza de pele dói? (exemplo)", 6, 960, 52], ["Bastidores do Studio num sábado (exemplo)", 11, 2310, 64]]
+    .forEach(([legenda, dias, curtidas, comentarios_qtd], i) => postsDemo.push({ id: "tt" + i, workspace_id: "ws1", conta_id: "c-tt", external_id: "7400000000000" + i, tipo: "VIDEO", legenda,
+      media_url: capaDemo(legenda, i + 2), thumbnail_url: capaDemo(legenda, i + 2), permalink: "https://www.tiktok.com/", curtidas, comentarios_qtd,
+      publicado_em: new Date(Date.now() - dias * 86400000).toISOString(), sincronizado_em: new Date().toISOString() }));
   const personas = [{ id: "p1", workspace_id: "ws1", nome: "Muse", padrao: true, ativa: true, usar_posts: true, modelo: "gpt-5.4-mini", esforco: "low",
     instrucoes: "Você é a Muse, do Studio Bella Pele. Fale com carinho e leveza, como uma recepcionista experiente. Trate por você.",
     base_conhecimento: "Limpeza de pele: R$ 180 (60 min).\nPeeling de diamante: R$ 150.\nPacote 3 limpezas: R$ 480.\nHorário: seg a sex 9h–19h, sáb 9h–14h.\nEndereço: Rua das Acácias, 120 – Centro.\nAgendamento pelo WhatsApp.",
@@ -1136,7 +1165,9 @@ function criarApiDemo() {
               { tipo: "dm", texto: "Oi {{primeiro_nome}}! O pacote com 3 limpezas sai por R$ 480 até o fim do mês. Quer garantir o seu?", botoes: [{ titulo: "Quero o pacote", url: "https://wa.me/5511999999999" }] }] },
     { id: "a4", workspace_id: "ws1", conta_id: "c1", nome: "Reels antes e depois (rascunho)", ativa: false, gatilho: "comentario", prioridade: 120, execucoes: 0,
       filtros: { modo: "contem", palavras: ["eu quero"], posts: ["17900000000000", "17900000000006"], repetir: "sempre" }, acoes: [] },
-  ].map((a, i) => ({ ...a, criado_em: new Date(agora - (30 - i) * 86400000).toISOString(), atualizado_em: new Date(agora - [7, 2, 12, 0.02][i] * 86400000).toISOString() }));
+    { id: "a-tt", workspace_id: "ws1", conta_id: "c-tt", nome: "TikTok: mensagem no direct (exemplo)", ativa: false, gatilho: "dm_palavra", prioridade: 120, execucoes: 0,
+      filtros: { modo: "contem", palavras: ["preço"], posts: [], repetir: "sempre" }, acoes: [{ tipo: "dm", texto: "Oi! Te mando os valores agora." }] },
+  ].map((a, i) => ({ ...a, criado_em: new Date(agora - (30 - i) * 86400000).toISOString(), atualizado_em: new Date(agora - ([7, 2, 12, 0.02][i] ?? 1) * 86400000).toISOString() }));
   const C = (n, u, mins, extra) => ({ id: id(), workspace_id: "ws1", nome: n, username: u, avatar_url: null, tags: [], telefone: null, email: null, opt_out: false, plataforma: "instagram",
     janela_ate: new Date(agora - mins * min + 24 * hora).toISOString(), ultima_interacao_em: new Date(agora - mins * min).toISOString(), campos: {}, criado_em: new Date(agora - mins * min).toISOString(), ...extra });
   const contatos = [
@@ -1198,11 +1229,24 @@ function criarApiDemo() {
     async workspaces() {
       await espera();
       const extras = { ws2: [["casaecia.moveis", "Casa & Cia"]], ws4: [["prismaconcursos.exemplo", "Prisma Concursos"], ["prisma.tiktok", "Prisma", "tiktok"]] };
-      return [ws, ...outrasContas].map((w) => Object.assign(w, { perfis: w.id === "ws1" ? contas.filter((c) => PLAT_PERFIL.includes(c.plataforma))
-        : (extras[w.id] || []).map(([u, n, pl], i) => ({ id: w.id + "-p" + i, workspace_id: w.id, plataforma: pl || "instagram", username: u, nome: n, avatar_url: null, status: "ativa" })) }));
+      const base = [ws, ...outrasContas].flatMap((w) => w.id === "ws1" ? contas.filter((c) => PLAT_PERFIL.includes(c.plataforma))
+        : (extras[w.id] || []).map(([u, n, pl], i) => ({ id: w.id + "-p" + i, workspace_id: w.id, plataforma: pl || "instagram", username: u, nome: n, avatar_url: null, status: "ativa" })));
+      // perfis arrastados para outro cliente na demonstração
+      const destino = new Map(movidosDemo.map((m) => [m.id, m.workspace_id]));
+      const todos = [...base.filter((c) => !destino.has(c.id)), ...movidosDemo.filter((m) => !m.movidoExtra),
+        ...base.filter((c) => destino.has(c.id) && !movidosDemo.some((m) => m.id === c.id && !m.movidoExtra)).map((c) => ({ ...c, workspace_id: destino.get(c.id) }))];
+      return [ws, ...outrasContas].map((w) => Object.assign(w, { perfis: todos.filter((c) => c.workspace_id === w.id) }));
     },
     async criarWorkspace(nome) { const w = { id: id(), nome, plano: "free", limite_ia_mes: 5000, fixado: false }; outrasContas.push(w); return w; },
     async fixar(wid, valor) { [ws, ...outrasContas].find((w) => w.id === wid).fixado = valor; },
+    async moverPerfil(contaId, destino) {
+      await espera(500);
+      const c = contas.find((x) => x.id === contaId);
+      if (c) { contas.splice(contas.indexOf(c), 1); c.workspace_id = destino; movidosDemo.push(c); }
+      else movidosDemo.push({ id: contaId, workspace_id: destino, movidoExtra: true });
+      return 1;
+    },
+    async sincronizarVideosTikTok() { await espera(); return { videos: postsDemo.filter((x) => x.conta_id === "c-tt").length }; },
     async conectarCanal(_, canal, dados) {
       await espera(600);
       const nome = { whatsapp: dados.phone_number_id ? "Número " + dados.phone_number_id.slice(-4) : "WhatsApp", telegram: "Bot de exemplo", sms: dados.numero, email: dados.remetente }[canal];
@@ -1339,14 +1383,14 @@ if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude\.
 const estado = { ws: null, workspaces: [], tela: "visao", contas: [], personas: [], desassinar: null, naoLidas: 0 };
 let API = api;
 const TELAS = {
-  visao: ["Visão geral", "painel"], inbox: ["Inbox", "inbox"], automacoes: ["Automações", "raio"], posts: ["Posts", "imagem"],
+  visao: ["Visão geral", "painel"], inbox: ["Inbox", "inbox"], automacoes: ["Automações", "raio"], posts: ["Postagens", "imagem"],
   contatos: ["Contatos", "pessoas"], ia: ["Assistente IA", "brilho"], contas: ["Canais", "plug"],
 };
 
 // Linha de apoio abaixo do título de cada tela
 const SUBTITULOS = {
   visao: "Como os seus perfis performaram nos últimos 7 dias", inbox: "Todas as conversas do direct em um só lugar",
-  automacoes: "Comentários e mensagens que viram atendimento sozinhos", posts: "Publicações do Instagram e as automações de cada uma",
+  automacoes: "Comentários e mensagens que viram atendimento sozinhos", posts: "Posts do Instagram e vídeos do TikTok, com as automações de cada um",
   contatos: "Quem já conversou com os seus perfis", ia: "Como a IA atende os seus clientes, 24 horas por dia",
   contas: "Instagram, TikTok, WhatsApp e os outros canais do cliente",
 };
@@ -1665,6 +1709,50 @@ async function trocarConta(w, perfilId) {
   catch (e) { renderErroGeral(e); }
 }
 
+// Mover um perfil (Instagram/TikTok) de um cliente para outro. Leva junto automações, conversas e postagens.
+function confirmarMoverPerfil(c, origem, destino) {
+  const nomeP = c.username ? "@" + c.username : (c.nome || "este perfil");
+  const btn = h("button", { class: "btn primario", type: "submit" }, "Mover perfil");
+  const fechar = () => { veu.remove(); document.removeEventListener("keydown", esc); };
+  const esc = (e) => { if (e.key === "Escape") fechar(); };
+  const veu = h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "tit-mover", onmousedown: (e) => { if (e.target === veu) fechar(); } },
+    h("form", { onsubmit: async (e) => {
+      e.preventDefault(); btn.disabled = true; btn.textContent = "Movendo…";
+      try {
+        await API.moverPerfil(c.id, destino.id);
+        fechar();
+        const naOrigem = estado.ws.id === origem.id;
+        estado.workspaces = await API.workspaces();
+        const w = estado.workspaces.find((x) => x.id === destino.id) || destino;
+        if (naOrigem && localStorage.getItem("samps-perfil-" + origem.id) === c.id) localStorage.setItem("samps-perfil-" + origem.id, "todos");
+        await recarregarBase(); renderApp();
+        toast(`${nomeP} agora está em ${w.nome}.`);
+      } catch (er) { toast(er.message, "erro"); btn.disabled = false; btn.textContent = "Mover perfil"; }
+    } },
+      h("h2", { id: "tit-mover" }, "Mover perfil"),
+      h("p", {}, "Mover ", h("strong", {}, nomeP), " de ", h("strong", {}, origem.nome), " para ", h("strong", {}, destino.nome), "?"),
+      h("p", { class: "dica" }, "As automações, os contatos, as conversas e as postagens desse perfil vão junto. A persona da IA volta para a padrão do novo cliente."),
+      h("div", { style: "display:flex;gap:8px;justify-content:flex-end" }, h("button", { class: "btn fantasma", type: "button", onclick: () => fechar() }, "Cancelar"), btn)));
+  document.addEventListener("keydown", esc);
+  document.body.append(veu); btn.focus();
+}
+// No celular não dá para arrastar: escolhe o cliente numa lista
+function modalMoverPerfil(c, origem) {
+  const outros = estado.workspaces.filter((w) => w.id !== origem.id).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  const fechar = () => { veu.remove(); document.removeEventListener("keydown", esc); };
+  const esc = (e) => { if (e.key === "Escape") fechar(); };
+  const veu = h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "tit-mover-p", onmousedown: (e) => { if (e.target === veu) fechar(); } },
+    h("form", { class: "form-acesso", onsubmit: (e) => e.preventDefault() },
+      h("h2", { id: "tit-mover-p" }, "Mover para outro cliente"),
+      h("p", { class: "dica" }, `Escolha para onde vai ${c.username ? "@" + c.username : c.nome}.`),
+      h("div", { class: "lista-acesso", style: "max-height:320px;overflow:auto" }, ...outros.map((w) =>
+        h("div", { class: "linha-acesso" }, avatarWs(w), h("div", {}, h("strong", {}, w.nome), h("small", {}, `${(w.perfis || []).length} perfil(is)`)),
+          h("button", { class: "btn", type: "button", onclick: () => { fechar(); confirmarMoverPerfil(c, origem, w); } }, "Mover para cá")))),
+      h("div", { style: "display:flex;justify-content:flex-end" }, h("button", { class: "btn fantasma", type: "button", onclick: fechar }, "Cancelar"))));
+  document.addEventListener("keydown", esc);
+  document.body.append(veu);
+}
+
 function seletorContas() {
   const caixa = h("div", { class: "seletor" });
   const perfil = perfilAtivo();
@@ -1676,7 +1764,7 @@ function seletorContas() {
     perfil ? null : seloPlano(estado.ws), icone("trocar"));
   caixa.append(botao);
 
-  let foco = -1, itens = [];
+  let foco = -1, itens = [], arrastando = null;
   const foraClique = (e) => { if (!caixa.contains(e.target)) fechar(); };
   function fechar() {
     caixa.querySelector(".pop-contas")?.remove(); botao.setAttribute("aria-expanded", "false");
@@ -1700,7 +1788,11 @@ function seletorContas() {
         if (!wBate && !pVis.length) continue;
         const ehAtual = w.id === estado.ws.id;
         const liW = h("li", { class: "opc-conta", role: "option", "aria-selected": ehAtual && !atual ? "true" : "false",
-          onclick: () => { fechar(); trocarConta(w, perfis.length > 1 ? null : undefined); } },
+          onclick: () => { fechar(); trocarConta(w, perfis.length > 1 ? null : undefined); },
+          // Soltar aqui um perfil arrastado de outro cliente
+          ondragover: (e) => { if (arrastando && arrastando.w.id !== w.id) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; liW.classList.add("alvo-soltar"); } },
+          ondragleave: () => liW.classList.remove("alvo-soltar"),
+          ondrop: (e) => { e.preventDefault(); liW.classList.remove("alvo-soltar"); const a = arrastando; arrastando = null; if (a && a.w.id !== w.id) { fechar(); confirmarMoverPerfil(a.c, a.w, w); } } },
           avatarWs(w), h("span", { class: "nome" }, w.nome, perfis.length > 1 ? h("span", { class: "sub" }, `${perfis.length} perfis · ver todos`) : null), seloPlano(w),
           h("button", { class: "fixar", type: "button", "aria-pressed": w.fixado ? "true" : "false", "aria-label": (w.fixado ? "Desafixar " : "Fixar ") + w.nome, title: w.fixado ? "Desafixar" : "Fixar no topo",
             onclick: async (e) => {
@@ -1710,10 +1802,16 @@ function seletorContas() {
         linhas.push(liW); itens.push(liW);
         for (const c of pVis) {
           const sel = ehAtual && atual?.id === c.id;
-          const li = h("li", { class: "opc-perfil", role: "option", "aria-selected": sel ? "true" : "false", title: `${PLAT[c.plataforma]} de ${w.nome}`,
+          const li = h("li", { class: "opc-perfil", role: "option", "aria-selected": sel ? "true" : "false", title: `${PLAT[c.plataforma]} de ${w.nome}. Arraste para outro cliente para mover.`,
+            draggable: "true",
+            ondragstart: (e) => { arrastando = { c, w }; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.id); li.classList.add("arrastando"); lista.classList.add("com-arraste"); },
+            ondragend: () => { arrastando = null; li.classList.remove("arrastando"); lista.classList.remove("com-arraste"); lista.querySelectorAll(".alvo-soltar").forEach((x) => x.classList.remove("alvo-soltar")); },
             onclick: () => { fechar(); trocarConta(w, c.id); } },
+            h("span", { class: "alca", "aria-hidden": "true" }, icone("arrastar")),
             avatarPerfil(c), h("span", { class: "nome" }, c.nome || c.username, h("span", { class: "sub" }, c.username ? "@" + c.username : PLAT[c.plataforma])),
-            c.status && c.status !== "ativa" ? h("span", { class: "selo alerta" }, "reconectar") : sel ? icone("check") : null);
+            c.status && c.status !== "ativa" ? h("span", { class: "selo alerta" }, "reconectar") : sel ? icone("check") : null,
+            estado.workspaces.length > 1 ? h("button", { class: "fixar mover", type: "button", title: "Mover para outro cliente", "aria-label": `Mover @${c.username || c.nome} para outro cliente`,
+              onclick: (e) => { e.stopPropagation(); fechar(); modalMoverPerfil(c, w); } }, icone("mover")) : null);
           linhas.push(li); itens.push(li);
         }
       }
@@ -2076,7 +2174,7 @@ function seloModo(m) {
 const GRUPOS_MODELO = { recomendados: "Recomendados", seguidores: "Aumente seus seguidores", vendas: "Venda mais", contatos: "Colete contatos" };
 const F = (extra) => ({ modo: "qualquer", palavras: [], posts: [], repetir: "sempre", escolha_posts: "qualquer", ...extra });
 const MODELOS_AUTO = [
-  { nome: "Automação pronta para o próximo post", desc: "Deixe tudo pronto antes do post sair. Quando ele aparecer em Posts, toque em “Colocar automação” e ela entra no ar.", grupo: "recomendados", tipo: "Rápida", novo: true, canais: ["instagram"], gatilho: "comentario",
+  { nome: "Automação pronta para o próximo post", desc: "Deixe tudo pronto antes do post sair. Quando ele aparecer em Postagens, toque em “Colocar automação” e ela entra no ar.", grupo: "recomendados", tipo: "Rápida", novo: true, canais: ["instagram"], gatilho: "comentario",
     filtros: F({ modo: "contem", palavras: ["link", "eu quero"], escolha_posts: "depois" }),
     acoes: [{ tipo: "resposta_publica", textos: ["Te mandei no direct!", "Olha seu direct 💌"] }, { tipo: "dm", texto: "Oi {{primeiro_nome}}! Aqui está o que você pediu:", botoes: [{ titulo: "Abrir o link", url: "https://" }] }] },
   { nome: "Enviar link por DM quando comentarem", desc: "Quem comentar a palavra-chave recebe o link com botão no direct.", grupo: "recomendados", tipo: "Rápida", canais: ["instagram"], tiktok_obs: "A TikTok não permite mandar direct a partir de comentário.", gatilho: "comentario",
@@ -2115,8 +2213,8 @@ const MODELOS_AUTO = [
 ];
 
 // Galeria: abas por canal + grupos por objetivo. Clicar abre o editor já preenchido.
-function galeriaModelos(aoEscolher) {
-  let canal = "todos";
+function galeriaModelos(aoEscolher, canalInicial = "todos") {
+  let canal = canalInicial;
   const corpo = h("div", { class: "galeria-corpo" });
   const abas = h("div", { class: "seg", role: "group", "aria-label": "Canal dos modelos" });
   function pintar() {
@@ -2193,7 +2291,9 @@ async function telaAutomacoes(el) {
   catch (e) { return falhou(el, e, () => telaAutomacoes(el)); }
   const perfil = perfilAtivo();
   const ui = { busca: "", situacao: "" };
-  const visiveis = () => todas.filter((a) => !perfil || !a.conta_id || a.conta_id === perfil.id);
+  // Cada perfil vê só as automações da própria rede: TikTok só as do TikTok, Instagram sem as do TikTok
+  const doTikTok = perfil?.plataforma === "tiktok";
+  const visiveis = () => todas.filter((a) => !perfil || a.conta_id === perfil.id || (!doTikTok && !a.conta_id));
   const corpoLista = h("div", { class: "tab-auto", role: "table", "aria-label": "Automações" });
   const contador = h("span", { class: "dica" });
   const novaBase = () => ({ nome: "", ativa: true, conta_id: perfil?.id || null, gatilho: "comentario", filtros: { modo: "qualquer", palavras: [], posts: [], repetir: "sempre" }, acoes: [], prioridade: 100 });
@@ -2233,11 +2333,11 @@ async function telaAutomacoes(el) {
     const { desc, grupo, tipo, pro, novo, canais, tiktok_obs, ...base } = structuredClone(m);
     editorAutomacao({ ...base, ativa: true, conta_id: perfil?.id || null, prioridade: 100 }, salvo);
   };
-  const modelos = galeriaModelos(usarModelo);
+  const modelos = galeriaModelos(usarModelo, perfil ? (doTikTok ? "tiktok" : "instagram") : "todos");
   el.replaceChildren(h("div", { class: "conteudo" },
     h("div", { class: "cab-tela" },
       h("div", { style: "flex:1 1 280px;display:grid;gap:2px" }, h("h2", { class: "tit-secao" }, "Minhas automações"),
-        h("p", { class: "dica" }, perfil ? `Mostrando as automações de @${perfil.username || perfil.nome} e as que valem para todos os perfis.` : "A primeira que combinar com o evento, na ordem da lista, é executada.")),
+        h("p", { class: "dica" }, perfil ? (doTikTok ? `Mostrando só as automações do TikTok @${perfil.username || perfil.nome}.` : `Mostrando as automações do Instagram @${perfil.username || perfil.nome} e as que valem para todos os perfis do Instagram.`) : "A primeira que combinar com o evento, na ordem da lista, é executada.")),
       h("button", { class: "btn", onclick: () => modelos.scrollIntoView({ behavior: "smooth" }) }, icone("camadas"), "Modelos"),
       h("button", { class: "btn primario", onclick: () => editorAutomacao(novaBase(), salvo) }, icone("mais"), "Nova automação")),
     h("div", { class: "barra-auto" }, h("div", { class: "busca-auto" }, icone("busca"), busca), filtro, contador),
@@ -2343,7 +2443,7 @@ function fluxoAuto(a, posts) {
   if (comentario) {
     const ids = a.filtros?.posts || [];
     blocos.push(passo("Quando alguém faz um comentário",
-      h("p", { class: "passo-txt" }, a.filtros?.escolha_posts === "depois" && !ids.length ? "Em um post que você ainda vai escolher (em Posts → Colocar automação)" : a.filtros?.escolha_posts === "proximo" ? (ids.length ? "No próximo post (já publicado)" : "No próximo post que for ao ar (aguardando)") : a.filtros?.escolha_posts === "legenda" ? `Nos posts com “${a.filtros.legenda_contem || ""}” na legenda` : ids.length ? (ids.length === 1 ? "Em uma publicação ou reel específico" : `Em ${ids.length} publicações escolhidas`) : "Em qualquer publicação ou reel"),
+      h("p", { class: "passo-txt" }, a.filtros?.escolha_posts === "depois" && !ids.length ? "Em um post que você ainda vai escolher (em Postagens → Colocar automação)" : a.filtros?.escolha_posts === "proximo" ? (ids.length ? "No próximo post (já publicado)" : "No próximo post que for ao ar (aguardando)") : a.filtros?.escolha_posts === "legenda" ? `Nos posts com “${a.filtros.legenda_contem || ""}” na legenda` : ids.length ? (ids.length === 1 ? "Em uma publicação ou reel específico" : `Em ${ids.length} publicações escolhidas`) : "Em qualquer publicação ou reel"),
       textoAgenda(a.filtros) ? h("p", { class: "dica" }, "Agenda: " + textoAgenda(a.filtros)) : null,
       ids.length ? h("div", { class: "capas" }, ids.slice(0, 6).map((idp) => miniCapa(posts.find((p) => p.external_id === idp))), ids.length > 6 ? h("span", { class: "dica" }, `+${ids.length - 6}`) : null) : null));
   } else blocos.push(passo("Quando", h("p", { class: "passo-txt" }, TEXTO_GATILHO[a.gatilho] || GATILHOS[a.gatilho]?.[1])));
@@ -2439,7 +2539,7 @@ function celularAuto(a, posts, conta) {
           h("p", {}, h("strong", {}, user + " "), legenda(140)),
           post ? h("button", { class: "ig-link", type: "button", onclick: () => { modo = "comentarios"; pintar(); } }, `Ver todos os ${fmtNum(post.comentarios_qtd)} comentários`) : null,
           h("span", { class: "ig-data" }, post?.publicado_em ? fmtRelativo(post.publicado_em) : "")),
-        exemploPost && a.gatilho === "comentario" ? h("p", { class: "tel-nota" }, post ? "Vale para qualquer post. Mostrando o mais recente." : "Os posts aparecem aqui depois de sincronizar em Posts.") : null);
+        exemploPost && a.gatilho === "comentario" ? h("p", { class: "tel-nota" }, post ? "Vale para qualquer post. Mostrando o mais recente." : "Os posts aparecem aqui depois de sincronizar em Postagens.") : null);
     } else if (modo === "comentarios") {
       if (a.gatilho !== "comentario") return tela.replaceChildren(h("p", { class: "tel-nota", style: "margin:auto" }, "Esta automação começa no direct, não nos comentários."));
       tela.replaceChildren(h("div", { class: "ig-cab-tela" }, "Comentários"),
@@ -2550,7 +2650,7 @@ function editorAutomacao(inicial, aoSalvar) {
       const filtrados = lista.filter((p) => !termo || (p.legenda || "").toLowerCase().includes(termo));
       grade.replaceChildren(...(filtrados.length ? filtrados.map(tile) : [h("div", { class: "painel vazio", style: "grid-column:1/-1" }, icone("imagem"),
         h("h3", {}, lista.length ? "Nenhum post com esse texto" : "Nenhum post encontrado"),
-        h("p", {}, lista.length ? "Tente outra palavra." : "Vá em Posts e clique em Atualizar posts para trazer o que já foi publicado."))]));
+        h("p", {}, lista.length ? "Tente outra palavra." : "Vá em Postagens e clique em Atualizar postagens para trazer o que já foi publicado."))]));
     }
     const buscaInp = h("input", { class: "input", type: "search", placeholder: "Buscar pela legenda", "aria-label": "Buscar pela legenda", oninput: (e) => { busca = e.target.value; pintarGrade(cachePosts || []); } });
     modal.append(h("div", { class: "sel-posts", role: "dialog", "aria-modal": "true", "aria-label": "Escolher posts" },
@@ -2584,7 +2684,7 @@ function editorAutomacao(inicial, aoSalvar) {
     if (a.filtros.posts.length && (!cachePosts || cacheConta !== a.conta_id)) postsDaConta().then(() => { pintarForm(); pintarPrevia(); }).catch(() => {});
     if (esc === "qualquer") return h("div", { class: "escolha-posts" }, seg, h("span", { class: "dica" }, "Dispara em todos os posts e reels, inclusive nos que forem publicados depois."));
     if (esc === "depois") return h("div", { class: "escolha-posts" }, seg,
-      h("div", { class: "aviso info" }, icone("relogio"), h("span", {}, "A automação fica pronta, sem disparar. Quando o post sair no Instagram, vá em Posts, toque em “Colocar automação” no post e escolha esta. Aí ela entra no ar só naquele post.")));
+      h("div", { class: "aviso info" }, icone("relogio"), h("span", {}, "A automação fica pronta, sem disparar. Quando o post sair no Instagram, vá em Postagens, toque em “Colocar automação” no post e escolha esta. Aí ela entra no ar só naquele post.")));
     if (esc === "proximo") {
       const esperarOutro = h("button", { class: "btn peq", type: "button", onclick: () => { a.filtros.posts = []; a.filtros.desde = new Date().toISOString(); pintarForm(); pintarPrevia(); } }, icone("trocar"), "Esperar o próximo de novo");
       return h("div", { class: "escolha-posts" }, seg,
@@ -2772,7 +2872,7 @@ function editorAutomacao(inicial, aoSalvar) {
     else delete a.filtros.ligar_na_agenda;
     if (a.filtros.desativar_em && Date.parse(a.filtros.desativar_em) <= Date.now()) return toast("A hora de desligar já passou.", "erro");
     btnSalvar.disabled = true;
-    try { await API.salvarAutomacao(a); toast(a.filtros.ligar_na_agenda ? "Automação agendada. Ela liga sozinha em " + fmtDataHora(a.filtros.ativar_em) + "." : a.filtros.escolha_posts === "depois" && !a.filtros.posts.length ? "Automação pronta. Quando o post sair, coloque ela em Posts." : "Automação salva."); fechar(); aoSalvar(); }
+    try { await API.salvarAutomacao(a); toast(a.filtros.ligar_na_agenda ? "Automação agendada. Ela liga sozinha em " + fmtDataHora(a.filtros.ativar_em) + "." : a.filtros.escolha_posts === "depois" && !a.filtros.posts.length ? "Automação pronta. Quando o post sair, coloque ela em Postagens." : "Automação salva."); fechar(); aoSalvar(); }
     catch (e) { toast(e.message, "erro"); } finally { btnSalvar.disabled = false; }
   }
   const btnSalvar = h("button", { class: "btn primario", type: "button", onclick: salvar }, "Salvar automação");
@@ -2909,46 +3009,61 @@ async function telaPosts(el) {
   carregando(el, 2);
   let contasIg, posts;
   try { estado.contas = await API.contas(estado.ws.id); } catch (e) { return falhou(el, e, () => telaPosts(el)); }
-  contasIg = estado.contas.filter((c) => c.plataforma === "instagram" && c.status === "ativa");
+  // Instagram (posts e reels) e TikTok (vídeos no ar) aparecem juntos aqui
+  contasIg = estado.contas.filter((c) => ["instagram", "tiktok"].includes(c.plataforma) && c.status === "ativa");
   if (!contasIg.length) {
-    return el.replaceChildren(h("div", { class: "conteudo" }, h("div", { class: "painel vazio" }, icone("imagem"), h("h3", {}, "Nenhum Instagram conectado"),
-      h("p", {}, "Conecte o Instagram deste cliente para ver todos os posts aqui e a IA conhecer o que foi publicado."),
-      h("button", { class: "btn primario", onclick: (e) => conectarInstagram(e.currentTarget) }, icone("instagram"), "Conectar Instagram"))));
+    return el.replaceChildren(h("div", { class: "conteudo" }, h("div", { class: "painel vazio" }, icone("imagem"), h("h3", {}, "Nenhum Instagram ou TikTok conectado"),
+      h("p", {}, "Conecte o Instagram ou o TikTok deste cliente para ver todas as postagens aqui e a IA conhecer o que foi publicado."),
+      h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;justify-content:center" },
+        h("button", { class: "btn primario", onclick: (e) => conectarInstagram(e.currentTarget) }, icone("instagram"), "Conectar Instagram"),
+        h("a", { class: "btn", href: "#contas", onclick: () => localStorage.setItem("samps-canal", "tiktok") }, icone("tiktok"), "Conectar TikTok")))));
   }
   const perfil = perfilAtivo();
   let filtroConta = perfil && contasIg.some((c) => c.id === perfil.id) ? perfil.id : "", busca = "";
+  const ehTikTok = (id) => contasIg.find((c) => c.id === id)?.plataforma === "tiktok";
   let autos = [];
   const carregarAutos = async () => { try { autos = (await API.automacoes(estado.ws.id)).filter((a) => a.gatilho === "comentario"); } catch (_) { autos = []; } };
   const grade = h("div", { class: "grade-posts", "aria-live": "polite" });
   const info = h("span", { class: "dica" });
-  const btnAtualizar = h("button", { class: "btn primario", type: "button", onclick: atualizar }, icone("trocar"), "Atualizar posts");
+  const rotuloAtualizar = () => (filtroConta && ehTikTok(filtroConta) ? "Atualizar vídeos" : "Atualizar postagens");
+  const btnAtualizar = h("button", { class: "btn primario", type: "button", onclick: () => atualizar() }, icone("trocar"), rotuloAtualizar());
 
   async function carregar() {
     try { [posts] = await Promise.all([API.posts(estado.ws.id, filtroConta || null), carregarAutos()]); } catch (e) { return falhou(grade, e, carregar); }
     pintar();
   }
-  async function atualizar() {
-    btnAtualizar.disabled = true; btnAtualizar.lastChild.textContent = "Buscando no Instagram...";
+  async function atualizar(silencioso = false) {
+    const alvo = filtroConta ? contasIg.filter((c) => c.id === filtroConta) : contasIg;
+    const igs = alvo.filter((c) => c.plataforma === "instagram"), tts = alvo.filter((c) => c.plataforma === "tiktok");
+    btnAtualizar.disabled = true; btnAtualizar.lastChild.textContent = tts.length && !igs.length ? "Buscando no TikTok..." : "Buscando postagens...";
+    let total = 0; const erros = [];
     try {
-      const r = await API.sincronizarPosts(estado.ws.id, filtroConta || null);
-      const erros = (r.resultado || []).filter((x) => x.erro);
-      const total = (r.resultado || []).reduce((s, x) => s + (x.posts || 0), 0);
-      toast(erros.length ? `${erros[0].conta}: ${erros[0].erro}` : `${fmtNum(total)} posts atualizados.`, erros.length ? "erro" : undefined);
+      if (igs.length) {
+        try {
+          const r = await API.sincronizarPosts(estado.ws.id, filtroConta || null);
+          (r.resultado || []).forEach((x) => (x.erro ? erros.push(`${x.conta}: ${x.erro}`) : (total += x.posts || 0)));
+        } catch (e) { erros.push(e.message); }
+      }
+      for (const c of tts) {
+        try { total += (await API.sincronizarVideosTikTok(c.id)).videos || 0; }
+        catch (e) { erros.push(`@${c.username || c.nome}: ${e.message}`); }
+      }
+      if (erros.length) toast(erros[0], "erro"); else if (!silencioso) toast(`${fmtNum(total)} postagens atualizadas.`);
       await carregar();
-    } catch (e) { toast(e.message, "erro"); }
-    finally { btnAtualizar.disabled = false; btnAtualizar.lastChild.textContent = "Atualizar posts"; }
+    } finally { btnAtualizar.disabled = false; btnAtualizar.lastChild.textContent = rotuloAtualizar(); }
   }
   function cartao(p) {
     const tipo = TIPO_POST[p.tipo] || ["Post", "imagem"];
     const conta = contasIg.find((c) => c.id === p.conta_id);
+    const doTikTok = conta?.plataforma === "tiktok";
     const src = p.tipo === "VIDEO" ? p.thumbnail_url : p.media_url;
     const capa = h("div", { class: "capa-post" }, h("span", { class: "capa-vazia", "aria-hidden": "true" }, icone(tipo[1])));
     if (src) {
-      const img = h("img", { src, alt: (p.legenda || "Post do Instagram").slice(0, 120), loading: "lazy", referrerpolicy: "no-referrer" });
+      const img = h("img", { src, alt: (p.legenda || (doTikTok ? "Vídeo do TikTok" : "Post do Instagram")).slice(0, 120), loading: "lazy", referrerpolicy: "no-referrer" });
       img.addEventListener("error", () => img.remove(), { once: true });
       capa.append(img);
     }
-    capa.append(h("span", { class: "tipo-post" }, icone(tipo[1]), tipo[0]));
+    capa.append(h("span", { class: "tipo-post" }, icone(doTikTok ? "tiktok" : tipo[1]), doTikTok ? "TikTok" : tipo[0]));
     const nesta = autos.filter((a) => (a.filtros?.posts || []).includes(p.external_id));
     if (nesta.length) capa.append(h("span", { class: "selo-auto-post", title: nesta.map((a) => a.nome).join(", ") }, icone("raio"), nesta.length === 1 ? "1 automação" : `${nesta.length} automações`));
     return h("article", { class: "post" }, capa,
@@ -2958,7 +3073,7 @@ async function telaPosts(el) {
           h("span", {}, fmtDataHora(p.publicado_em)),
           p.curtidas != null ? h("span", { title: "Curtidas" }, icone("coracao"), fmtNum(p.curtidas)) : null,
           p.comentarios_qtd != null ? h("span", { title: "Comentários" }, icone("balao"), fmtNum(p.comentarios_qtd)) : null,
-          contasIg.length > 1 && conta ? h("span", {}, "@" + (conta.username || conta.nome)) : null),
+          contasIg.length > 1 && conta ? h("span", {}, icone(conta.plataforma), "@" + (conta.username || conta.nome)) : null),
         h("div", { class: "post-acoes" },
           h("button", { class: "btn peq primario", type: "button", onclick: () => colocarAutomacao(p) }, icone("raio"), "Colocar automação"),
           h("button", { class: "btn peq", type: "button", onclick: () => editorAutomacao({
@@ -2966,7 +3081,7 @@ async function telaPosts(el) {
             filtros: { modo: "qualquer", palavras: [], posts: [p.external_id], repetir: "sempre" },
             acoes: [{ tipo: "resposta_publica", textos: ["Te chamei no direct!", "Olha seu direct 💌"] }, { tipo: "ativar_ia", persona_id: null }], prioridade: 50,
           }, () => { toast("Automação criada para este post."); location.hash = "automacoes"; }) }, icone("mais"), "Nova"),
-          p.permalink ? h("a", { class: "btn peq fantasma", href: p.permalink, target: "_blank", rel: "noopener noreferrer" }, "Ver no Instagram") : null)));
+          p.permalink ? h("a", { class: "btn peq fantasma", href: p.permalink, target: "_blank", rel: "noopener noreferrer" }, doTikTok ? "Ver no TikTok" : "Ver no Instagram") : null)));
   }
   // Escolhe uma automação pronta (ou outra de comentário) e coloca neste post.
   function colocarAutomacao(p) {
@@ -3012,22 +3127,27 @@ async function telaPosts(el) {
     const termo = busca.trim().toLowerCase();
     const lista = posts.filter((p) => !termo || (p.legenda || "").toLowerCase().includes(termo));
     const ultimo = posts.reduce((m, p) => (p.sincronizado_em > m ? p.sincronizado_em : m), "");
-    info.textContent = `${fmtNum(lista.length)} de ${fmtNum(posts.length)} posts` + (ultimo ? ` · atualizado ${fmtDataHora(ultimo)}` : "");
+    info.textContent = `${fmtNum(lista.length)} de ${fmtNum(posts.length)} postagens` + (ultimo ? ` · atualizado ${fmtDataHora(ultimo)}` : "");
     grade.replaceChildren(...(lista.length ? lista.map(cartao) : [h("div", { class: "painel vazio", style: "grid-column:1/-1" }, icone("imagem"),
-      h("h3", {}, posts.length ? "Nenhum post com esse texto" : "Os posts ainda não foram buscados"),
-      h("p", {}, posts.length ? "Tente outra palavra." : "Clique em Atualizar posts para trazer tudo o que já foi publicado."))]));
+      h("h3", {}, posts.length ? "Nenhuma postagem com esse texto" : "As postagens ainda não foram buscadas"),
+      h("p", {}, posts.length ? "Tente outra palavra." : `Clique em ${rotuloAtualizar()} para trazer tudo o que está no ar.`))]));
   }
   el.replaceChildren(h("div", { class: "conteudo" },
     h("div", { class: "cab-tela" },
-      h("p", { class: "dica", style: "font-size:14px;flex:1 1 280px" }, "Tudo o que foi publicado no Instagram deste cliente. A IA lê estas legendas para responder sobre os posts."),
+      h("p", { class: "dica", style: "font-size:14px;flex:1 1 280px" }, filtroConta && ehTikTok(filtroConta)
+        ? "Os vídeos que estão no ar no TikTok deste perfil. A IA lê as legendas para responder sobre eles."
+        : "Tudo o que está no ar no Instagram e no TikTok deste cliente. A IA lê as legendas para responder sobre as postagens."),
       btnAtualizar),
     h("div", { class: "filtros-posts" },
-      contasIg.length > 1 ? h("select", { class: "input", "aria-label": "Conta", onchange: (e) => { filtroConta = e.target.value; carregar(); } },
-        h("option", { value: "" }, "Todas as contas"), contasIg.map((c) => h("option", { value: c.id, selected: c.id === filtroConta ? true : false }, "@" + (c.username || c.nome)))) : null,
+      contasIg.length > 1 ? h("select", { class: "input", "aria-label": "Conta", onchange: (e) => { filtroConta = e.target.value; btnAtualizar.lastChild.textContent = rotuloAtualizar(); carregar(); } },
+        h("option", { value: "" }, "Todas as contas"), contasIg.map((c) => h("option", { value: c.id, selected: c.id === filtroConta ? true : false }, `@${c.username || c.nome} · ${c.plataforma === "tiktok" ? "TikTok" : "Instagram"}`))) : null,
       h("input", { class: "input", type: "search", placeholder: "Buscar na legenda", "aria-label": "Buscar na legenda", oninput: (e) => { busca = e.target.value; pintar(); } }),
       info),
     grade));
   await carregar();
+  // TikTok recém-conectado: busca os vídeos sozinho na primeira vez
+  const nuncaBuscou = (filtroConta ? contasIg.filter((c) => c.id === filtroConta) : contasIg).filter((c) => c.plataforma === "tiktok" && !c.posts_sincronizados_em);
+  if (nuncaBuscou.length && !posts.some((p) => nuncaBuscou.some((c) => c.id === p.conta_id))) atualizar(true);
 }
 
 async function telaIA(el) {
