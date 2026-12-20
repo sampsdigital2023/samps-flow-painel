@@ -929,6 +929,23 @@ tbody tr:hover{background:color-mix(in srgb,var(--superficie-2) 60%,transparent)
 .abas-login button[aria-selected="true"]{color:var(--tinta)}
 .abas-indicador{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:9px;background:var(--superficie);box-shadow:var(--sombra-2);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 .abas-login.dir .abas-indicador{transform:translateX(100%)}
+
+/* Login: lado esquerdo claro */
+.login-arte.clara{background:#F3F4F7;color:#0A1630;justify-content:space-between;padding:clamp(32px,5vw,72px) clamp(32px,7vw,120px)}
+.login-arte.clara .logo{filter:none}
+.login-arte.clara .arte-meio{gap:20px;align-content:center}
+.login-arte.clara h1{font:800 clamp(38px,3.6vw,56px)/1.05 var(--fonte-titulo)!important;letter-spacing:-.035em!important;max-width:11ch;margin:12px 0 0;color:#0A1630}
+.login-arte.clara p{margin:0;font-size:16px;color:#4A5878}
+.ilus-login{width:clamp(180px,16vw,240px);height:auto;overflow:visible}
+.ilus-login .bolha{animation:ab-sobe .7s cubic-bezier(.2,.7,.2,1) both,flutua 6s ease-in-out infinite}
+.ilus-login .b1{animation-delay:.2s,0s}.ilus-login .b2{animation-delay:.45s,-2s}.ilus-login .b3{animation-delay:.7s,-4s}
+[data-tema="escuro"] .login-arte.clara{background:#0F172A;color:#fff}
+[data-tema="escuro"] .login-arte.clara h1{color:#fff}
+[data-tema="escuro"] .login-arte.clara p{color:#A9B7D6}
+[data-tema="escuro"] .login-arte.clara .logo{filter:brightness(0) invert(1)}
+@media(prefers-reduced-motion:reduce){.ilus-login .bolha{animation:none}}
+.login-form{background:var(--superficie)}
+@media(min-width:960px){.login-form form>.marca{display:none}}
 </style>
 </head>
 <body>
@@ -1651,6 +1668,7 @@ function renderLogin(modoInicial = "entrar") {
     senha.autocomplete = m === "cadastrar" ? "new-password" : "current-password";
     alternar.classList.toggle("oculto", m === "recuperar");
     topoAlt.textContent = m === "cadastrar" ? "Iniciar sessão" : "Criar conta";
+    if (typeof arte !== "undefined") arte.modo(m);
     social.classList.toggle("oculto", m === "recuperar");
   }
   const form = h("form", { onsubmit: async (e) => {
@@ -1677,13 +1695,37 @@ function renderLogin(modoInicial = "entrar") {
   const topoAlt = h("button", { class: "alt", type: "button", onclick: () => trocar(modo === "cadastrar" ? "entrar" : "cadastrar") }, "Criar conta");
   const topo = h("div", { class: "login-topo" },
     h("button", { class: "voltar-inicio", type: "button", onclick: voltar, "aria-label": "Voltar para a página inicial" }, icone("voltar"), "Início"), topoAlt);
+  const arte = arteLoginClara();
   $("#raiz").replaceChildren(h("div", { class: "login" },
-    arteLogin(),
+    arte.el,
     h("section", { class: "login-form" }, topo, form)));
   trocar(modoInicial);
   if (ERRO_OAUTH_INICIAL) { mostrarErro(msgErroOAuth(ERRO_OAUTH_INICIAL)); history.replaceState(null, "", location.pathname); }
   if (RETORNO_FB?.erro && !RETORNO_FB.mostrado) { RETORNO_FB.mostrado = true; mostrarErro(RETORNO_FB.erro); }
   email.focus();
+}
+// Lado esquerdo do login: claro, com título grande e ilustração própria (porta aberta + conversa saindo)
+function arteLoginClara() {
+  const ns = "http://www.w3.org/2000/svg";
+  const ilus = document.createElementNS(ns, "svg");
+  ilus.setAttribute("viewBox", "0 0 240 200"); ilus.setAttribute("class", "ilus-login"); ilus.setAttribute("aria-hidden", "true");
+  ilus.innerHTML = /* desenho fixo, sem dados do usuário */ `
+    <rect x="18" y="22" width="92" height="160" rx="4" fill="#0A1630"/>
+    <rect x="26" y="30" width="76" height="144" fill="#DCE7FF"/>
+    <path d="M26 30 L84 44 L84 188 L26 174 Z" fill="#1D4ED8"/>
+    <circle cx="74" cy="112" r="4.5" fill="#BFD3FF"/>
+    <g class="bolha b1"><rect x="112" y="40" width="92" height="40" rx="14" fill="#fff" stroke="#0A1630" stroke-width="3"/><path d="M128 80 l-6 12 l16 -12 Z" fill="#fff" stroke="#0A1630" stroke-width="3" stroke-linejoin="round"/><circle cx="140" cy="60" r="4.5" fill="#1D4ED8"/><circle cx="158" cy="60" r="4.5" fill="#1D4ED8"/><circle cx="176" cy="60" r="4.5" fill="#1D4ED8"/></g>
+    <g class="bolha b2"><rect x="124" y="104" width="84" height="36" rx="13" fill="#1D4ED8"/><path d="M196 140 l6 11 l-16 -11 Z" fill="#1D4ED8"/><path d="M142 122 l26 -9 -9 25 -4 -11 Z" fill="#fff"/></g>
+    <g class="bolha b3"><circle cx="196" cy="168" r="17" fill="#4ADE80" stroke="#0A1630" stroke-width="3"/><path d="M188 168 l6 6 l10 -12" fill="none" stroke="#0A1630" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  const t = h("h1", {}), sub = h("p", {});
+  const el = h("aside", { class: "login-arte clara" },
+    h("div", { class: "arte-topo" }, h("div", { class: "marca" }, logo(30))),
+    h("div", { class: "arte-meio" }, ilus, t, sub),
+    h("div"));
+  const TXT = { entrar: ["Entre no Samps Flow", "Que bom ter você de volta."], cadastrar: ["Cadastre-se no Samps Flow", "Novo por aqui? Vamos ajudar você a começar."], recuperar: ["Recupere seu acesso", "Enviamos um link para você criar uma senha nova."] };
+  const modo = (m) => { const x = TXT[m] || TXT.entrar; t.textContent = x[0]; sub.textContent = x[1]; };
+  modo("entrar");
+  return { el, modo };
 }
 // Lado azul da tela de entrada: conversa de exemplo que se monta sozinha, em loop.
 const CENAS_LOGIN = [
@@ -1819,8 +1861,7 @@ function renderAbertura() {
           h("span", { class: "linha" }, h("span", {}, "comentário")),
           h("span", { class: "linha" }, h("span", {}, "vira ", h("em", {}, "conversa"), "."))),
         h("p", { class: "ab-sub" }, "Responda comentários e directs dos seus clientes na hora, com regras claras e atendimento humano quando precisar."),
-        h("div", { class: "ab-acoes" }, mag, jaTenho),
-        h("div", { class: "ab-selos" }, h("span", {}, marcaCanal("instagram"), "Instagram"), h("span", {}, marcaCanal("tiktok"), "TikTok"), h("span", {}, marcaCanal("whatsapp"), "WhatsApp"), h("span", {}, marcaCanal("messenger"), "Messenger"))),
+        h("div", { class: "ab-acoes" }, mag, jaTenho)),
       palco),
     h("footer", { class: "ab-rodape" }, "Samps Digital"),
     cortina);
