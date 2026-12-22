@@ -438,7 +438,7 @@ tr:last-child td{border-bottom:0}
 .topo .seletor{max-width:220px}
 @media(min-width:900px){.topo .seletor{display:none}}
 /* Seletor de posts da automação (estilo ManyChat: escolher o post com um clique) */
-.escolha-posts{display:grid;gap:var(--e2)}
+.escolha-posts{display:grid;gap:var(--e2);min-width:0;max-width:100%;grid-template-columns:minmax(0,1fr)}
 .seg{display:inline-flex;border:1px solid var(--linha-forte);border-radius:999px;padding:3px;gap:2px;width:max-content;max-width:100%;flex-wrap:wrap}
 .seg button{border:0;background:none;color:var(--tinta-2);font:600 13px var(--fonte);padding:6px 14px;border-radius:999px;cursor:pointer;transition:background var(--t),color var(--t)}
 .seg button[aria-pressed="true"]{background:var(--primaria);color:#fff}
@@ -2567,7 +2567,7 @@ function linhaGatilho(a, posts) {
     if (ids.length) {
       ids.slice(0, 3).forEach((idp) => partes.push(miniCapa(posts.find((p) => p.external_id === idp), "peq")));
       partes.push(h("span", {}, ids.length > 3 ? `+${ids.length - 3} posts` : ids.length === 1 ? "um post específico" : `${ids.length} posts`));
-    } else partes.push(h("span", {}, a.filtros?.escolha_posts === "depois" ? "um post que você vai escolher" : a.filtros?.escolha_posts === "proximo" ? "o próximo post publicado" : a.filtros?.escolha_posts === "legenda" ? `posts com “${a.filtros.legenda_contem || ""}” na legenda` : "qualquer post ou reel"));
+    } else partes.push(h("span", {}, a.filtros?.escolha_posts === "depois" ? "um post que você vai escolher" : a.filtros?.escolha_posts === "proximo" ? (a.filtros.post_agendado_para ? "um post agendado para " + fmtDataHora(a.filtros.post_agendado_para) : "um post agendado (o próximo a sair)") : a.filtros?.escolha_posts === "legenda" ? `posts com “${a.filtros.legenda_contem || ""}” na legenda` : "qualquer post ou reel"));
     if (ids.length && a.filtros?.escolha_posts === "legenda") partes.push(h("span", { class: "pal" }, `· código “${a.filtros.legenda_contem || ""}”`));
   }
   const ag = textoAgenda(a.filtros);
@@ -2970,11 +2970,12 @@ function editorAutomacao(inicial, aoSalvar) {
     const marcar = (v) => {
       if (v === esc) return;
       a.filtros.escolha_posts = v; especifico = v === "especificos"; a.filtros.posts = [];
-      delete a.filtros.desde;
+      delete a.filtros.desde; delete a.filtros.post_agendado_para;
+      if (v === "proximo" || v === "legenda") a.filtros.desde = new Date().toISOString();
       pintarForm(); pintarPrevia(); if (v === "especificos") abrirSeletorPosts();
     };
     const seg = h("div", { class: "seg seg-4", role: "group", "aria-label": "Em quais posts" },
-      [["qualquer", "Qualquer post ou reel"], ["especificos", "Posts específicos"], ["depois", "Escolher o post depois"]].concat(["proximo", "legenda"].includes(esc) ? [[esc, esc === "proximo" ? "Próximo post" : "Código na legenda"]] : []).map(([k, t]) =>
+      [["qualquer", "Qualquer post"], ["especificos", "Posts específicos"], ["proximo", "Post agendado"], ["legenda", "Código na legenda"], ["depois", "Escolher depois"]].map(([k, t]) =>
         h("button", { type: "button", "aria-pressed": String(esc === k), onclick: () => marcar(k) }, t)));
     const ligados = () => h("div", { class: "posts-escolhidos" }, a.filtros.posts.map((id) => miniPost(id)));
     if (a.filtros.posts.length && (!cachePosts || cacheConta !== a.conta_id)) postsDaConta().then(() => { pintarForm(); pintarPrevia(); }).catch(() => {});
@@ -2982,19 +2983,39 @@ function editorAutomacao(inicial, aoSalvar) {
     if (esc === "depois") return h("div", { class: "escolha-posts" }, seg,
       h("div", { class: "aviso info" }, icone("relogio"), h("span", {}, "A automação fica pronta, sem disparar. Quando o post sair no Instagram, vá em Postagens, toque em “Colocar automação” no post e escolha esta. Aí ela entra no ar só naquele post.")));
     if (esc === "proximo") {
-      const esperarOutro = h("button", { class: "btn peq", type: "button", onclick: () => { a.filtros.posts = []; a.filtros.desde = new Date().toISOString(); pintarForm(); pintarPrevia(); } }, icone("trocar"), "Esperar o próximo de novo");
+      // Post agendado (Meta Business Suite, Creator Studio ou no próprio Instagram): a Meta só mostra o post
+      // depois que ele vai ao ar, então a automação espera e liga sozinha no primeiro post publicado
+      // a partir do horário informado (o robô confere a cada 10 s).
+      const paraLocal = (iso) => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+      const horario = h("input", { class: "input", type: "datetime-local", "aria-label": "Horário em que o post vai ao ar",
+        value: a.filtros.post_agendado_para ? paraLocal(a.filtros.post_agendado_para) : "",
+        onchange: (e) => {
+          const v = e.target.value;
+          if (!v) { delete a.filtros.post_agendado_para; a.filtros.desde = new Date().toISOString(); }
+          else {
+            const t = new Date(v); a.filtros.post_agendado_para = t.toISOString();
+            // 2 min de folga: a Meta às vezes publica um pouco antes do minuto marcado
+            a.filtros.desde = new Date(t.getTime() - 2 * 60_000).toISOString();
+          }
+          a.filtros.posts = []; pintarForm(); pintarPrevia();
+        } });
+      const esperarOutro = h("button", { class: "btn peq", type: "button", onclick: () => { a.filtros.posts = []; delete a.filtros.post_agendado_para; a.filtros.desde = new Date().toISOString(); pintarForm(); pintarPrevia(); } }, icone("trocar"), "Esperar o próximo de novo");
       return h("div", { class: "escolha-posts" }, seg,
         a.filtros.posts.length
-          ? h("div", { class: "aviso ok" }, icone("check"), h("span", {}, "Ligada ao post publicado depois de " + fmtDataHora(a.filtros.desde || a.criado_em) + ". Só os comentários nele disparam a automação."))
-          : h("div", { class: "aviso info" }, icone("relogio"), h("span", {}, "Assim que o próximo post ou reel desta conta for ao ar, a automação passa a valer só nele. O Samps Flow confere a cada minuto.")),
-        a.filtros.posts.length ? ligados() : null, a.filtros.posts.length ? esperarOutro : null,
-        a.conta_id ? null : h("span", { class: "dica erro-txt" }, "Escolha a conta do Instagram acima: o próximo post é dela."));
+          ? h("div", { class: "aviso ok" }, icone("check"), h("span", {}, "Ligada ao post que foi ao ar depois de " + fmtDataHora(a.filtros.desde || a.criado_em) + ". Só os comentários nele disparam a automação."))
+          : h("div", { class: "aviso info" }, icone("calendario"), h("span", {}, "Agende o post normalmente (Meta Business Suite ou Instagram). Quando ele for ao ar, a automação liga sozinha nele, em até 10 segundos. Você não precisa estar no painel.")),
+        a.filtros.posts.length ? ligados() : h("label", { class: "campo" }, "Horário em que o post vai ao ar (opcional)", horario),
+        a.filtros.posts.length ? null : h("span", { class: "dica" }, a.filtros.post_agendado_para
+          ? "Vale o primeiro post publicado a partir de " + fmtDataHora(a.filtros.desde) + ". Posts que saírem antes disso não contam."
+          : "Sem horário, vale o primeiro post que sair depois que você salvar."),
+        a.filtros.posts.length ? esperarOutro : null,
+        a.conta_id ? null : h("span", { class: "dica erro-txt" }, "Escolha a conta do Instagram acima: o post agendado é dela."));
     }
     if (esc === "legenda") {
       const cod = h("input", { class: "input", maxlength: 40, value: a.filtros.legenda_contem || "", placeholder: "ex.: #oferta ou [link]", "aria-label": "Código na legenda", oninput: (e) => (a.filtros.legenda_contem = e.target.value.trim()) });
       return h("div", { class: "escolha-posts" }, seg,
         h("label", { class: "campo" }, "Código que vai na legenda", cod),
-        h("span", { class: "dica" }, "Coloque este código na legenda dos posts. Todo post publicado com ele depois de agora entra nesta automação sozinho."),
+        h("span", { class: "dica" }, "Coloque este código na legenda do post agendado (pode ser no fim, ex.: [link]). Todo post publicado com ele entra nesta automação sozinho, em até 10 segundos."),
         a.filtros.posts.length ? h("span", { class: "dica" }, `${a.filtros.posts.length} ${a.filtros.posts.length === 1 ? "post já entrou" : "posts já entraram"}:`) : null,
         a.filtros.posts.length ? ligados() : null);
     }
@@ -3031,7 +3052,7 @@ function editorAutomacao(inicial, aoSalvar) {
       const ex = a.filtros.modo !== "qualquer" && a.filtros.palavras[0] ? a.filtros.palavras[0] : "amei, quanto custa?";
       if (a.filtros.posts.length) itens.push(h("div", { class: "previa-post" }, miniPost(a.filtros.posts[0]), a.filtros.posts.length > 1 ? `No post escolhido (e mais ${a.filtros.posts.length - 1})` : "No post escolhido"));
       else if (a.filtros.escolha_posts === "depois") itens.push(h("div", { class: "previa-coment" }, "No post que você escolher quando ele sair"));
-      else if (a.filtros.escolha_posts === "proximo") itens.push(h("div", { class: "previa-coment" }, "No próximo post que for ao ar"));
+      else if (a.filtros.escolha_posts === "proximo") itens.push(h("div", { class: "previa-coment" }, a.filtros.post_agendado_para ? "No post agendado para " + fmtDataHora(a.filtros.post_agendado_para) : "No próximo post que for ao ar"));
       else if (a.filtros.escolha_posts === "legenda") itens.push(h("div", { class: "previa-coment" }, `Nos posts com “${a.filtros.legenda_contem || "código"}” na legenda`));
       itens.push(h("div", { class: "previa-coment" }, `Comentou no post: “${ex}”`));
       const pub = a.acoes.find((x) => x.tipo === "resposta_publica");
