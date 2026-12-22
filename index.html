@@ -405,6 +405,11 @@ tr:last-child td{border-bottom:0}
 .pode li.nao svg.i{color:var(--tinta-3)}
 .passos{display:grid;gap:6px;font-size:14px;padding-left:20px;color:var(--tinta-2)}
 .copiar{display:flex;gap:6px;align-items:center}
+.aviso-convite{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:10px;background:var(--azul-claro,#EEF3FF);border:1px solid var(--linha);font-size:14px}
+.aviso-convite>span{flex:1;min-width:200px}
+.caixa-convite{width:min(520px,100%);display:grid;gap:var(--e3);background:var(--superficie);border-radius:var(--r);padding:var(--e4);animation:entra var(--t)}
+.caixa-convite>*{min-width:0}
+.caixa-convite,.caixa-convite .grade{grid-template-columns:minmax(0,1fr)}
 .copiar code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 12px var(--fonte-num);background:var(--superficie-2);border:1px solid var(--linha);border-radius:6px;padding:6px 8px}
 /* Seletor de contas (workspaces) */
 .seletor{position:relative}
@@ -1117,6 +1122,12 @@ function criarApiReal() {
     if (data?.erro) throw new Error(data.erro);
     return data;
   };
+  const fnConvite = async (body) => {
+    const { data, error } = await sb.functions.invoke("samps-flow-convite", { body });
+    if (error) { let msg = error.message; try { msg = (await error.context.json()).erro || msg; } catch (_) {} throw new Error(msg); }
+    if (data?.erro) throw new Error(data.erro);
+    return data;
+  };
   return {
     async sessao() { return (await sb.auth.getSession()).data.session; },
     async entrar(email, senha) { ok(await sb.auth.signInWithPassword({ email, password: senha })); },
@@ -1181,6 +1192,9 @@ function criarApiReal() {
     async conversaDoContato(cid) { return ok(await sb.from("conversas").select("id,modo").eq("contato_id", cid).maybeSingle()); },
     async atualizarFotos(ws) { return fn("atualizar-fotos", { workspace_id: ws }); },
     async contas(ws) { return ok(await sb.from("contas_conectadas").select("*").eq("workspace_id", ws).order("conectado_em")); },
+    // Link de conexão para o dono da conta (função separada samps-flow-convite)
+    async gerarConvite(ws) { return fnConvite({ acao: "gerar", workspace_id: ws }); },
+    async convitesPendentes(ws) { return (await fnConvite({ acao: "pendentes", workspace_id: ws })).pendentes || []; },
     async conectar(ws, plataforma) { const r = await fn("oauth-iniciar", { workspace_id: ws, plataforma, voltar: location.origin + location.pathname }); location.href = r.url; },
     async atualizarConta(id, patch) { ok(await sb.from("contas_conectadas").update(patch).eq("id", id)); },
     async removerConta(id) { ok(await sb.from("contas_conectadas").delete().eq("id", id)); },
@@ -1445,6 +1459,8 @@ function criarApiDemo() {
       if (p !== "meta") return toast("No modo demonstração a conexão com o TikTok é simulada.");
       location.hash = "contas?canal=instagram&escolher=demo";
     },
+    async gerarConvite() { await espera(400); return { url: location.origin + location.pathname.replace(/[^/]*$/, "") + "conectar.html?t=exemplo.demonstracao", expira_em: new Date(Date.now() + 7 * 864e5).toISOString() }; },
+    async convitesPendentes() { return []; },
     async contasEncontradas() {
       await espera();
       return { contas: [
@@ -2201,6 +2217,32 @@ function modalNovaConta() {
       h("div", { style: "display:flex;gap:8px;justify-content:flex-end" }, h("button", { class: "btn fantasma", type: "button", onclick: () => fechar() }, "Cancelar"), btn)));
   document.addEventListener("keydown", esc);
   document.body.append(veu); nome.focus();
+}
+
+// Link de conexão: o dono da conta abre, entra com o Facebook dele e a conta cai neste cliente.
+// Não pede senha de ninguém. O link vale 7 dias e só conecta neste cliente.
+function modalConvite() {
+  const fechar = () => { veu.remove(); document.removeEventListener("keydown", esc); };
+  const esc = (e) => { if (e.key === "Escape") fechar(); };
+  const corpo = h("div", { class: "grade", style: "gap:var(--e3)" }, h("div", { class: "esqueleto", style: "height:48px" }));
+  const veu = h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "tit-convite", onmousedown: (e) => { if (e.target === veu) fechar(); } },
+    h("div", { class: "caixa-convite" },
+      h("h2", { id: "tit-convite" }, "Link para o cliente conectar"),
+      h("p", { class: "dica" }, "Use quando a conta não aparece no seu Facebook. Mande o link para o dono da conta: ele entra com o Facebook dele, marca a Página e o Instagram, e a conta aparece aqui em ", h("strong", {}, estado.ws.nome), ". Ninguém compartilha senha."),
+      corpo,
+      h("div", { style: "display:flex;justify-content:flex-end" }, h("button", { class: "btn fantasma", type: "button", onclick: fechar }, "Fechar"))));
+  document.addEventListener("keydown", esc);
+  document.body.append(veu);
+  API.gerarConvite(estado.ws.id).then((r) => {
+    const copiar = async () => { try { await navigator.clipboard.writeText(r.url); toast("Link copiado."); } catch (_) { toast("Não deu para copiar. Selecione o link.", "erro"); } };
+    const msg = `Oi! Para ligarmos o atendimento automático do seu Instagram, abra este link e entre com o seu Facebook (não precisa passar senha): ${r.url}`;
+    corpo.replaceChildren(
+      h("div", { class: "copiar" }, h("code", { title: r.url }, r.url), h("button", { class: "btn peq icone", type: "button", "aria-label": "Copiar link", onclick: copiar }, icone("copiar"))),
+      h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
+        h("button", { class: "btn primario", type: "button", onclick: copiar }, icone("copiar"), "Copiar link"),
+        h("a", { class: "btn", href: "https://wa.me/?text=" + encodeURIComponent(msg), target: "_blank", rel: "noopener" }, icone("whatsapp"), "Enviar pelo WhatsApp")),
+      h("p", { class: "dica", style: "margin:0" }, "Vale até " + fmtDataHora(r.expira_em) + ". Enquanto o app da Meta estiver em modo de desenvolvimento, adicione o Facebook do cliente como testador do app (Funções do app → Testadores), senão a Meta recusa o login dele."));
+  }).catch((e) => corpo.replaceChildren(h("p", { class: "dica", style: "color:var(--erro)" }, e.message)));
 }
 
 // Depois do login do Facebook: lista as Páginas/Instagram encontrados para a pessoa marcar quais conectar.
@@ -3751,7 +3793,14 @@ async function telaContas(el) {
       avisoApp.replaceChildren(h("div", { class: "aviso", role: "status" }, icone("alerta"), h("span", {},
         (c.login === "tiktok" ? "O app do TikTok" : "O app da Meta") + " ainda não está completo no servidor. Falta salvar " + faltas.join(" e ") + " nos segredos do Supabase (veja o passo a passo) e recarregar esta página.")));
     });
-    const acao = c.login ? h("div", { class: "grade", style: "gap:var(--e2)" }, avisoApp, h("div", { class: "botoes-login" }, btnInsta, btnLogin)) : formulario();
+    // Link para o dono da conta conectar sozinho (quando a conta não aparece no seu Facebook)
+    const btnConvite = c.k === "instagram" ? h("button", { class: "btn", type: "button", onclick: () => modalConvite() }, icone("link"), "Link para o cliente conectar") : null;
+    const pendentesBox = h("div", { class: "grade", style: "gap:var(--e2)" });
+    if (c.k === "instagram") API.convitesPendentes(estado.ws.id).then((l) => pendentesBox.replaceChildren(...l.map((pd) =>
+      h("div", { class: "aviso-convite" }, icone("pessoas"),
+        h("span", {}, h("strong", {}, "Um cliente conectou pelo link. "), "Escolha quais contas entram: " + pd.contas.slice(0, 4).join(", ") + (pd.contas.length > 4 ? "…" : "")),
+        h("button", { class: "btn peq primario", type: "button", onclick: () => modalEscolherContas(pd.id, () => telaContas(el)) }, "Escolher contas"))))).catch(() => {});
+    const acao = c.login ? h("div", { class: "grade", style: "gap:var(--e2)" }, avisoApp, pendentesBox, h("div", { class: "botoes-login" }, btnInsta, btnLogin, btnConvite)) : formulario();
     detalhe.replaceChildren(...[
       h("div", { class: "cab" }, h("span", { class: "plat " + c.k }, icone(c.k)),
         h("div", {}, h("h2", {}, c.nome), h("p", { class: "dica" }, c.desc)),

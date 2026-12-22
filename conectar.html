@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="darkreader-lock">
+<meta name="robots" content="noindex">
+<title>Conectar seu Instagram · Samps Flow</title>
+<meta name="description" content="Conecte o Instagram da sua empresa ao Samps Flow pela tela oficial da Meta. Sem compartilhar senha.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--tinta:#0F172A;--tinta-2:#475569;--azul:#1D4ED8;--azul-esc:#1E40AF;--navy:#0A1630;--linha:#E3E8F0;--papel:#F6F8FD;--ok:#047857;--erro:#B91C1C}
+  *{box-sizing:border-box;margin:0}
+  body{font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--tinta);background:var(--papel);min-height:100vh;display:grid;place-items:center;padding:24px}
+  main{width:100%;max-width:480px;background:#fff;border:1px solid var(--linha);border-radius:16px;padding:40px 32px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 32px -16px rgba(15,23,42,.18)}
+  .marca{display:block;height:28px;width:auto;margin-bottom:32px}
+  h1{font:800 26px/1.2 Manrope,system-ui,sans-serif;letter-spacing:-.01em;margin-bottom:12px}
+  p{color:var(--tinta-2)}
+  ol{margin:24px 0;padding:0;list-style:none;display:grid;gap:16px;counter-reset:p}
+  li{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;color:var(--tinta-2);font-size:15px;counter-increment:p}
+  li::before{content:counter(p);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#EEF3FF;color:var(--azul);font:700 14px Manrope,sans-serif}
+  li strong{color:var(--tinta);font-weight:600}
+  .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:52px;border:0;border-radius:999px;background:var(--azul);color:#fff;font:600 16px Inter,sans-serif;text-decoration:none;cursor:pointer;transition:background .2s}
+  .btn:hover{background:var(--azul-esc)} .btn:focus-visible{outline:3px solid #93B4FF;outline-offset:2px}
+  .btn svg{width:20px;height:20px}
+  .seguro{display:flex;gap:10px;align-items:flex-start;margin-top:20px;padding:14px 16px;border-radius:10px;background:#F8FAFF;border:1px solid var(--linha);font-size:14px;color:var(--tinta-2)}
+  .seguro svg{flex:none;width:18px;height:18px;color:var(--azul);margin-top:2px}
+  .estado{display:grid;justify-items:center;text-align:center;gap:12px}
+  .icone-estado{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;margin-bottom:8px}
+  .icone-estado svg{width:28px;height:28px}
+  .ok .icone-estado{background:#ECFDF5;color:var(--ok)} .erro .icone-estado{background:#FEF2F2;color:var(--erro)}
+  footer{margin-top:28px;font-size:13px;color:var(--tinta-2);text-align:center}
+  footer a{color:var(--tinta-2)}
+  [hidden]{display:none!important}
+  @media (max-width:420px){main{padding:32px 20px}h1{font-size:23px}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <img class="marca" src="assets/samps-flow-wordmark.webp" alt="Samps Flow" width="160" height="28">
+
+  <!-- Convite: explica e leva para a tela oficial da Meta -->
+  <section id="convite" hidden>
+    <h1>Conecte o Instagram da sua empresa</h1>
+    <p>A equipe que cuida do seu atendimento pediu acesso para responder comentários e mensagens do seu Instagram de forma automática.</p>
+    <ol>
+      <li><span>Toque no botão abaixo e entre com o <strong>seu Facebook</strong>, o mesmo que administra a Página da empresa.</span></li>
+      <li><span>Em <strong>Editar acesso</strong>, marque a <strong>Página do Facebook</strong> e o <strong>Instagram</strong> da empresa.</span></li>
+      <li><span>Confirme. Pronto, você volta para cá com tudo conectado.</span></li>
+    </ol>
+    <a class="btn" id="ir" href="#">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12.07C24 5.41 18.63 0 12 0S0 5.41 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.25h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z"/></svg>
+      Continuar com o Facebook
+    </a>
+    <div class="seguro">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span>Você não compartilha sua senha com ninguém. O login acontece na tela oficial da Meta, e você pode remover o acesso quando quiser nas configurações do Facebook.</span>
+    </div>
+  </section>
+
+  <!-- Voltou da Meta: resultado -->
+  <section id="resultado" class="estado" hidden>
+    <div class="icone-estado" id="res-icone"></div>
+    <h1 id="res-titulo"></h1>
+    <p id="res-texto"></p>
+  </section>
+
+  <footer><a href="privacidade.html">Privacidade e exclusão de dados</a></footer>
+</main>
+<script>
+  // Este arquivo não guarda nada: só repassa o link assinado para o servidor e mostra o resultado.
+  const FUNCAO = "https://ldypvztvlgquuwsmysze.supabase.co/functions/v1/samps-flow-convite";
+  const ICONE_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  const ICONE_ERRO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="10"/></svg>';
+
+  function mostrar(tipo, titulo, texto) {
+    const s = document.getElementById("resultado");
+    s.className = "estado " + tipo;
+    document.getElementById("res-icone").innerHTML = tipo === "ok" ? ICONE_OK : ICONE_ERRO; // ícones fixos, sem dado do usuário
+    document.getElementById("res-titulo").textContent = titulo;
+    document.getElementById("res-texto").textContent = texto;
+    s.hidden = false;
+  }
+
+  const hash = new URLSearchParams((location.hash.split("?")[1] || ""));
+  const t = new URLSearchParams(location.search).get("t");
+  if (hash.has("ok")) {
+    const n = Number(hash.get("ok")) || 0;
+    if (n > 0) mostrar("ok", "Instagram conectado", "Tudo certo. Já pode fechar esta página: a equipe que te enviou o link vê a conta no painel na hora.");
+    else mostrar("erro", "Nenhuma conta nova", "A conta já estava conectada em outro cliente. Avise quem te enviou o link.");
+    if (hash.get("conflito")) document.getElementById("res-texto").textContent += " Já estavam em outro cliente: " + hash.get("conflito") + ".";
+  } else if (hash.has("escolher")) {
+    mostrar("ok", "Recebemos suas contas", "Encontramos mais de uma Página no seu Facebook. Avise quem te enviou o link para escolher a certa no painel nos próximos 30 minutos.");
+  } else if (hash.has("erro")) {
+    const e = hash.get("erro").replace(/_/g, " ");
+    mostrar("erro", "Não deu para conectar", (e === "sessao expirada" ? "A conexão demorou demais. Abra o link de novo." : e) + " Se continuar, avise quem te enviou o link.");
+  } else if (t && /^[\w-]+\.[\w-]+$/.test(t)) {
+    document.getElementById("ir").href = FUNCAO + "?t=" + encodeURIComponent(t);
+    document.getElementById("convite").hidden = false;
+  } else {
+    mostrar("erro", "Link incompleto", "Este endereço não tem o convite. Peça o link de novo para quem cuida do seu atendimento.");
+  }
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search.replace(/([?&])t=[^&]*/, "$1").replace(/[?&]$/, ""));
+</script>
+</body>
+</html>
