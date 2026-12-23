@@ -3640,7 +3640,7 @@ async function telaIA(el) {
       h("div", { class: "painel-corpo grade", style: "gap:var(--e3)" }, seletor,
         h("div", { class: "linha-campos" }, campo("Nome da IA", bind("nome", "input", { maxlength: 40 })),
           campo("Modelo", h("select", { class: "input", onchange: (e) => { p.modelo = e.target.value; pintar(); } },
-            MODELOS_IA.map(([v, t]) => h("option", { value: v, disabled: modelosLiberados && !modelosLiberados.has(v) && p.modelo !== v ? true : false, selected: (p.modelo === v || (v === "gpt-5.4-mini" && !MODELOS_IA.some(([m]) => m === p.modelo))) ? true : false }, t)))))),
+            MODELOS_IA.map(([v, t]) => h("option", { value: v, disabled: modelosLiberados && !modelosLiberados.has(v) && p.modelo !== v ? true : false, selected: (p.modelo === v || (v === "gpt-5.4-mini" && !MODELOS_IA.some(([m]) => m === p.modelo))) ? true : false }, t))))),
         campo("Personalidade e jeito de falar", bind("personalidade", "textarea", { rows: 4, maxlength: 4000, placeholder: "Ex.: Você é a Ana, da equipe da loja. Fala de um jeito leve, trata por você…" }),
           "A IA conversa como alguém da equipe: frases curtas, sem dizer que é robô. Se perguntarem com sinceridade, ela não mente e oferece chamar uma pessoa."),
         blocoCerebro(p),
