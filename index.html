@@ -516,6 +516,16 @@ tr.linha-clicavel{cursor:pointer}tr.linha-clicavel:hover td,tr.linha-clicavel:fo
 
 /* ---------- IA ---------- */
 .ia-grade{display:grid;gap:var(--e4);grid-template-columns:1fr}
+.cerebro{border:1px solid var(--linha);border-radius:12px;padding:var(--e3);display:grid;gap:var(--e2);min-width:0}
+.cerebro summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
+.cerebro summary::-webkit-details-marker{display:none}
+.cerebro-grade{display:grid;gap:var(--e3);grid-template-columns:minmax(0,1fr)}
+@media(min-width:700px){.cerebro-grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.perfis-ia{border:0;padding:0;margin:0;min-width:0}
+.perfis-lista{display:flex;flex-wrap:wrap;gap:8px}
+.chip-perfil{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--linha);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+.chip-perfil small{color:var(--tinta-3)}
+.chip-perfil:has(input:checked){border-color:var(--primaria);background:var(--primaria-clara)}
 @media(min-width:1100px){.ia-grade{grid-template-columns:1.2fr 1fr}}
 .playground{display:flex;flex-direction:column;height:620px}
 .playground .msgs{background:var(--superficie-2)}
@@ -1243,6 +1253,7 @@ function criarApiReal() {
     },
     async removerPersona(id) { ok(await sb.from("personas_ia").delete().eq("id", id)); },
     async testarIA(persona_id, historico) { return fn("testar-ia", { persona_id, historico }); },
+    async modelosIA() { const r = await fetch(`${CFG.supabaseUrl}/functions/v1/samps-flow-status?modelos=1`); const j = await r.json(); return j.modelos || null; },
     async conversas(ws) {
       return ok(await sb.from("conversas")
         .select("*, contato:contatos(id,nome,username,avatar_url,telefone,email,tags,janela_ate,ultima_interacao_em,opt_out,plataforma,campos), conta:contas_conectadas(id,plataforma,nome,username)")
@@ -1322,6 +1333,7 @@ function criarApiDemo() {
       media_url: capaDemo(legenda, i + 2), thumbnail_url: capaDemo(legenda, i + 2), permalink: "https://www.tiktok.com/", curtidas, comentarios_qtd,
       publicado_em: new Date(Date.now() - dias * 86400000).toISOString(), sincronizado_em: new Date().toISOString() }));
   const personas = [{ id: "p1", workspace_id: "ws1", nome: "Muse", padrao: true, ativa: true, usar_posts: true, modelo: "gpt-5.4-mini", esforco: "low",
+    cerebro: { sobre: "Studio Bella Pele, estética facial no Centro desde 2019.", horarios: "Seg a sex 9h–19h, sáb 9h–14h.", pagamento: "Pix e cartão em até 3x." },
     instrucoes: "Você é a Muse, do Studio Bella Pele. Fale com carinho e leveza, como uma recepcionista experiente. Trate por você.",
     base_conhecimento: "Limpeza de pele: R$ 180 (60 min).\nPeeling de diamante: R$ 150.\nPacote 3 limpezas: R$ 480.\nHorário: seg a sex 9h–19h, sáb 9h–14h.\nEndereço: Rua das Acácias, 120 – Centro.\nAgendamento pelo WhatsApp.",
     objetivo: "Tirar dúvidas e levar a pessoa a agendar pelo WhatsApp.", link_cta: "https://wa.me/5511999999999?text=Quero%20agendar", palavras_transbordo: ["atendente", "humano", "reclamação"] }];
@@ -3540,17 +3552,80 @@ async function telaPosts(el) {
   if (nuncaBuscou.length && !posts.some((p) => nuncaBuscou.some((c) => c.id === p.conta_id))) atualizar(true);
 }
 
+// Modelos do ChatGPT oferecidos no painel (a OpenAI lista em developers.openai.com/api/docs/models)
+const MODELOS_IA = [
+  ["gpt-5.4-mini", "ChatGPT 5.4 mini · rápido e econômico (recomendado)"],
+  ["gpt-5.4", "ChatGPT 5.4 · mais inteligente"],
+  ["gpt-5.5", "ChatGPT 5.5 · ótimo em conversa difícil"],
+  ["gpt-6-luna", "ChatGPT 6 Luna · rápido para muito volume"],
+  ["gpt-6.1-terra", "ChatGPT 6.1 Terra · ótimo em escrita"],
+  ["gpt-6.2-sol", "ChatGPT 6.2 Sol · o mais completo (mais caro)"],
+];
+// "Cérebro" da IA: tudo sobre a empresa, cada cliente/perfil com o seu
+const CEREBRO = [
+  ["sobre", "Quem é a empresa", "História, o que faz, cidade, há quanto tempo existe…", 3],
+  ["produtos", "Produtos e serviços (com preços)", "Ex.: Limpeza de pele – R$ 180 (60 min)\nPacote 3 sessões – R$ 480", 5],
+  ["diferenciais", "Valores e diferenciais", "O que a marca acredita, por que escolher vocês…", 3],
+  ["publico", "Para quem é", "Quem é o cliente ideal, para quem não é indicado…", 2],
+  ["horarios", "Horário de atendimento", "Seg a sex 9h–19h, sáb 9h–14h", 2],
+  ["endereco", "Endereço e região atendida", "Rua…, bairro, cidade; entrega para…", 2],
+  ["contato", "Contatos, WhatsApp e site", "WhatsApp, site, e-mail, outros perfis", 2],
+  ["pagamento", "Formas de pagamento", "Pix, cartão em até 3x, boleto…", 2],
+  ["prazos", "Entrega, prazos e agendamento", "Como agendar, prazo de entrega, antecedência…", 2],
+  ["politicas", "Trocas, cancelamento e garantias", "Regras de troca, cancelamento, reembolso…", 2],
+  ["faq", "Perguntas frequentes", "P: Atende sábado?\nR: Sim, das 9h às 14h.", 4],
+  ["tom", "Jeito de falar da marca", "Palavras que a marca usa, gírias, nível de formalidade…", 2],
+  ["evitar", "Nunca falar sobre", "Assuntos e promessas proibidos, concorrentes…", 2],
+];
+function blocoCerebro(p) {
+  p.cerebro = p.cerebro && typeof p.cerebro === "object" ? p.cerebro : {};
+  const cont = h("span", { class: "dica", style: "margin-left:auto" });
+  const conta = () => { cont.textContent = `${CEREBRO.filter(([k]) => String(p.cerebro[k] || "").trim()).length} de ${CEREBRO.length} preenchidos`; };
+  conta();
+  return h("details", { class: "cerebro", open: true },
+    h("summary", {}, icone("brilho"), h("strong", {}, "Cérebro da empresa"), cont),
+    h("p", { class: "dica" }, "Tudo que a IA sabe sobre este cliente. Quanto mais completo, mais natural e certeira fica a conversa. Ela nunca inventa o que não estiver aqui."),
+    h("div", { class: "cerebro-grade" }, CEREBRO.map(([k, rot, ph, linhas]) => h("label", { class: "campo" }, rot,
+      h("textarea", { class: "input", rows: linhas, maxlength: 6000, placeholder: ph, value: p.cerebro[k] || "", oninput: (e) => { p.cerebro[k] = e.target.value; conta(); } })))));
+}
+// Quais perfis (Instagram, TikTok, WhatsApp…) usam esta IA. Cada perfil pode ter a sua.
+function blocoPerfis(p) {
+  const contas = estado.contas.filter((c) => c.workspace_id === estado.ws.id || !c.workspace_id);
+  if (!contas.length) return null;
+  if (!p._perfis) p._perfis = new Set(contas.filter((c) => p.id && c.persona_id === p.id).map((c) => c.id));
+  const nomeDe = (id) => estado.personas.find((x) => x.id === id)?.nome;
+  return h("fieldset", { class: "campo perfis-ia" }, h("legend", {}, "Perfis que usam esta IA"),
+    h("div", { class: "perfis-lista" }, contas.map((c) => h("label", { class: "chip-perfil" },
+      h("input", { type: "checkbox", checked: p._perfis.has(c.id), onchange: (e) => e.target.checked ? p._perfis.add(c.id) : p._perfis.delete(c.id) }),
+      h("span", {}, (c.plataforma === "tiktok" ? "TikTok · " : c.plataforma === "instagram" ? "@" : c.plataforma + " · ") + (c.username || c.nome)),
+      c.persona_id && c.persona_id !== p.id && nomeDe(c.persona_id) ? h("small", {}, `usa ${nomeDe(c.persona_id)}`) : null))),
+    h("span", { class: "dica" }, "Perfil sem IA marcada usa a IA padrão do cliente."));
+}
+async function aplicarPerfis(personaId, perfis) {
+  if (!personaId || !perfis) return;
+  for (const c of estado.contas) {
+    const quer = perfis.has(c.id);
+    if (quer && c.persona_id !== personaId) { await API.atualizarConta(c.id, { persona_id: personaId }); c.persona_id = personaId; }
+    else if (!quer && c.persona_id === personaId) { await API.atualizarConta(c.id, { persona_id: null }); c.persona_id = null; }
+  }
+}
+
+let modelosLiberados = null; // modelos que a chave da OpenAI do Supabase pode usar (null = ainda não sabe)
 async function telaIA(el) {
   carregando(el, 2);
+  if (!modelosLiberados && !DEMO) API.modelosIA().then((ids) => { if (ids?.length) { modelosLiberados = new Set(ids); if (estado.tela === "ia" && el.isConnected && !el.contains(document.activeElement)) telaIA(el); } }).catch(() => {});
   try { estado.personas = await API.personas(estado.ws.id); } catch (e) { return falhou(el, e, () => telaIA(el)); }
   let atual = estado.personas.find((p) => p.padrao) || estado.personas[0] || null;
   const nova = () => ({ workspace_id: estado.ws.id, nome: "Muse", ativa: true, padrao: !estado.personas.length, modelo: "gpt-5.4-mini", esforco: "low",
-    instrucoes: `Você é a Muse, assistente de ${estado.ws.nome}. Fale de forma simpática e direta, como alguém da equipe. Trate por você.`,
+    personalidade: `Fale de forma simpática e direta, como alguém da equipe de ${estado.ws.nome}. Trate por você.`, cerebro: {}, outras_info: "",
     base_conhecimento: "", objetivo: "Tirar dúvidas e levar a pessoa a comprar ou agendar pelo WhatsApp.", link_cta: "", palavras_transbordo: ["atendente", "humano", "reclamação"], usar_posts: true });
   if (!atual) atual = nova();
 
   function pintar() {
     const p = atual;
+    // Personas antigas: o texto da pessoa estava direto em instrucoes/base_conhecimento
+    if (p.personalidade == null) p.personalidade = String(p.instrucoes || "").split("\n\nJeito de conversar:")[0];
+    if (p.outras_info == null) p.outras_info = p.id && p.cerebro && Object.keys(p.cerebro).length ? "" : (p.base_conhecimento || "");
     const campo = (rot, el2, dica) => h("label", { class: "campo" }, rot, el2, dica ? h("span", { class: "dica" }, dica) : null);
     const bind = (k, tag = "input", extra = {}) => h(tag, { class: "input", value: Array.isArray(p[k]) ? p[k].join(", ") : (p[k] ?? ""), ...extra,
       oninput: (e) => (p[k] = k === "palavras_transbordo" ? e.target.value.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean) : e.target.value) });
@@ -3562,11 +3637,13 @@ async function telaIA(el) {
       h("div", { class: "painel-corpo grade", style: "gap:var(--e3)" }, seletor,
         h("div", { class: "linha-campos" }, campo("Nome da IA", bind("nome", "input", { maxlength: 40 })),
           campo("Modelo", h("select", { class: "input", onchange: (e) => { p.modelo = e.target.value; pintar(); } },
-            [["gpt-5.4-mini", "ChatGPT 5.4 mini (recomendado)"], ["gpt-5.4", "ChatGPT 5.4 (mais inteligente)"]]
-              .map(([v, t]) => h("option", { value: v, selected: (p.modelo === v || (v === "gpt-5.4-mini" && !String(p.modelo || "").startsWith("gpt-5.4"))) ? true : false }, t))))),
-        campo("Personalidade e jeito de falar", bind("instrucoes", "textarea", { rows: 4, maxlength: 4000 })),
-        campo("Base de conhecimento", bind("base_conhecimento", "textarea", { rows: 7, maxlength: 20000, placeholder: "Preços, horários, endereço, formas de pagamento, prazos, perguntas frequentes…" }),
-          "A IA só informa preço, prazo e política que estiverem aqui. O resto ela passa para a equipe."),
+            MODELOS_IA.map(([v, t]) => h("option", { value: v, disabled: modelosLiberados && !modelosLiberados.has(v) && p.modelo !== v ? true : false, selected: (p.modelo === v || (v === "gpt-5.4-mini" && !MODELOS_IA.some(([m]) => m === p.modelo))) ? true : false }, t))), "Se o modelo escolhido não estiver liberado na sua conta da OpenAI, a IA usa o 5.4 mini.")),
+        campo("Personalidade e jeito de falar", bind("personalidade", "textarea", { rows: 4, maxlength: 4000, placeholder: "Ex.: Você é a Ana, da equipe da loja. Fala de um jeito leve, trata por você…" }),
+          "A IA conversa como alguém da equipe: frases curtas, sem dizer que é robô. Se perguntarem com sinceridade, ela não mente e oferece chamar uma pessoa."),
+        blocoCerebro(p),
+        campo("Outras informações", bind("outras_info", "textarea", { rows: 4, maxlength: 20000, placeholder: "Qualquer outra coisa que a IA precisa saber sobre a empresa…" }),
+          "A IA só informa preço, prazo e política que estiverem no cérebro. O resto ela passa para a equipe."),
+        blocoPerfis(p),
         h("div", { class: "linha-campos" }, campo("Objetivo da conversa", bind("objetivo", "input", { maxlength: 300 })),
           campo("Link de ação (WhatsApp, loja, agenda)", bind("link_cta", "input", { type: "url", placeholder: "https://wa.me/55…" }))),
         h("div", { class: "linha-campos" }, campo("Palavras que chamam a equipe", bind("palavras_transbordo", "input"), "Separe por vírgula."),
@@ -3582,10 +3659,12 @@ async function telaIA(el) {
             try { await API.removerPersona(p.id); estado.personas = await API.personas(estado.ws.id); atual = estado.personas[0] || nova(); pintar(); toast("Persona excluída."); } catch (e) { toast(e.message, "erro"); }
           } }, icone("lixo"), "Excluir") : null,
           h("button", { class: "btn primario", style: "margin-left:auto", onclick: async (e) => {
-            if (!p.nome?.trim() || !p.instrucoes?.trim()) return toast("Preencha nome e personalidade.", "erro");
+            if (!p.nome?.trim() || !p.personalidade?.trim()) return toast("Preencha nome e personalidade.", "erro");
             if (p.link_cta && !/^https:\/\//.test(p.link_cta)) return toast("O link de ação precisa começar com https://", "erro");
             e.currentTarget.disabled = true;
-            try { const s = await API.salvarPersona({ ...p, link_cta: p.link_cta || null }); estado.personas = await API.personas(estado.ws.id); atual = estado.personas.find((x) => x.id === (s.id || p.id)) || estado.personas.at(-1); pintar(); toast("Persona salva."); }
+            try { const { _perfis, ...dados } = p; const s = await API.salvarPersona({ ...dados, link_cta: p.link_cta || null, cerebro: p.cerebro || {}, outras_info: p.outras_info ?? "" });
+              await aplicarPerfis(s.id || p.id, _perfis);
+              estado.personas = await API.personas(estado.ws.id); atual = estado.personas.find((x) => x.id === (s.id || p.id)) || estado.personas.at(-1); pintar(); toast("Persona salva."); }
             catch (er) { toast(er.message, "erro"); e.currentTarget.disabled = false; }
           } }, "Salvar persona"))));
 
