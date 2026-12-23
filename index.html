@@ -1263,6 +1263,10 @@ function criarApiReal() {
       const ch = sb.channel("ws-" + ws)
         .on("postgres_changes", { event: "*", schema: "public", table: "mensagens", filter: `workspace_id=eq.${ws}` }, (p) => cb("mensagens", p))
         .on("postgres_changes", { event: "*", schema: "public", table: "conversas", filter: `workspace_id=eq.${ws}` }, (p) => cb("conversas", p))
+        // Para as telas se atualizarem sozinhas quando uma automação roda ou chega comentário/contato novo
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "execucoes_automacao", filter: `workspace_id=eq.${ws}` }, (p) => cb("execucoes_automacao", p))
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "comentarios", filter: `workspace_id=eq.${ws}` }, (p) => cb("comentarios", p))
+        .on("postgres_changes", { event: "*", schema: "public", table: "contatos", filter: `workspace_id=eq.${ws}` }, (p) => cb("contatos", p))
         .subscribe();
       return () => sb.removeChannel(ch);
     },
@@ -1986,7 +1990,34 @@ function renderApp() {
 
   $("#raiz").replaceChildren(h("div", { class: "app" + (recolhida ? " recolhida" : "") }, lateral,
     h("main", { id: "principal" }, DEMO ? h("div", { class: "faixa-demo" }, "Modo demonstração: dados de exemplo, nada é enviado às redes. Abra sem ?demo no endereço para usar de verdade.") : null, topo, conteudo), abas));
-  ({ visao: telaVisao, inbox: telaInbox, automacoes: telaAutomacoes, posts: telaPosts, contatos: telaContatos, ia: telaIA, contas: telaContas })[tela](conteudo);
+  const FUNCOES_TELA = { visao: telaVisao, inbox: telaInbox, automacoes: telaAutomacoes, posts: telaPosts, contatos: telaContatos, ia: telaIA, contas: telaContas };
+  FUNCOES_TELA[tela](conteudo);
+  ligarAoVivo(tela, conteudo, FUNCOES_TELA[tela]);
+}
+
+// Ao vivo: quando uma automação roda, chega comentário ou contato novo, a tela aberta se atualiza sozinha
+// (sem precisar recarregar o painel). Monta a versão nova escondida e troca de uma vez, sem piscar.
+// Não mexe se a pessoa estiver editando algo (gaveta, janela ou campo com foco).
+function ligarAoVivo(tela, conteudoInicial, fnTela) {
+  if (!["visao", "automacoes", "contatos", "posts"].includes(tela)) return; // Inbox já tem o próprio tempo real
+  let atual = conteudoInicial, timer = null, rodando = false;
+  const editando = () => document.querySelector(".veu, .modal, .gaveta") ||
+    (document.activeElement && atual.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+  const atualizar = async () => {
+    if (rodando || !atual.isConnected || estado.tela !== tela) return;
+    if (tela === "automacoes" && paramsDaUrl().get("id")) return; // o detalhe já atualiza sozinho
+    if (document.hidden || editando()) { timer = setTimeout(atualizar, 3000); return; }
+    rodando = true;
+    try {
+      const novo = h("div", {});
+      await fnTela(novo);
+      if (atual.isConnected && estado.tela === tela && !editando()) { atual.replaceWith(novo); atual = novo; }
+    } catch (_) { /* tenta de novo no próximo evento */ } finally { rodando = false; }
+  };
+  ouvintesRealtime.add((tabela) => {
+    if (!["execucoes_automacao", "comentarios", "contatos", "mensagens"].includes(tabela)) return;
+    clearTimeout(timer); timer = setTimeout(atualizar, 1500);
+  });
 }
 
 /* =====================================================================
@@ -2736,7 +2767,7 @@ async function telaDetalheAutomacao(el, id) {
       h("aside", { class: "fluxo", "aria-label": "Como a automação funciona" }, fluxoAuto(a, posts)),
       h("section", { class: "det-dir" }, abas, area))));
 
-  // Ao vivo: a cada 8 s busca as execuções de novo e só repinta se chegou algo novo.
+  // Ao vivo: a cada 4 s busca as execuções de novo e só repinta se chegou algo novo.
   // Para sozinho quando a tela sai do ar (mudou de página) e pula enquanto a aba do navegador está escondida.
   const marca = (lista) => (lista ? lista.length + "|" + (lista[0]?.criado_em || "") : "");
   clearInterval(estado.timerExec);
@@ -2752,7 +2783,7 @@ async function telaDetalheAutomacao(el, id) {
       if (atual) a.execucoes = atual.execucoes; else a.execucoes = (a.execucoes || 0) + Math.max(0, novo.length - antes);
       if (aba === "insights" && area.isConnected) pintarAba();
     } catch { /* sem rede: tenta de novo no próximo ciclo */ }
-  }, 8000);
+  }, 4000);
 }
 
 // Concurso: sorteia, entre as pessoas que entraram (execução ok), um ganhador. Sorteio com crypto, no navegador.
