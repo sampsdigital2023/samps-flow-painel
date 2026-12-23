@@ -516,11 +516,7 @@ tr.linha-clicavel{cursor:pointer}tr.linha-clicavel:hover td,tr.linha-clicavel:fo
 
 /* ---------- IA ---------- */
 .ia-grade{display:grid;gap:var(--e4);grid-template-columns:1fr}
-.cerebro{border:1px solid var(--linha);border-radius:12px;padding:var(--e3);display:grid;gap:var(--e2);min-width:0}
-.cerebro summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
-.cerebro summary::-webkit-details-marker{display:none}
-.cerebro-grade{display:grid;gap:var(--e3);grid-template-columns:minmax(0,1fr)}
-@media(min-width:700px){.cerebro-grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cerebro-texto{min-height:140px;max-height:420px;resize:vertical;line-height:1.5}
 .perfis-ia{border:0;padding:0;margin:0;min-width:0}
 .perfis-lista{display:flex;flex-wrap:wrap;gap:8px}
 .chip-perfil{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--linha);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
@@ -1333,7 +1329,7 @@ function criarApiDemo() {
       media_url: capaDemo(legenda, i + 2), thumbnail_url: capaDemo(legenda, i + 2), permalink: "https://www.tiktok.com/", curtidas, comentarios_qtd,
       publicado_em: new Date(Date.now() - dias * 86400000).toISOString(), sincronizado_em: new Date().toISOString() }));
   const personas = [{ id: "p1", workspace_id: "ws1", nome: "Muse", padrao: true, ativa: true, usar_posts: true, modelo: "gpt-5.4-mini", esforco: "low",
-    cerebro: { sobre: "Studio Bella Pele, estética facial no Centro desde 2019.", horarios: "Seg a sex 9h–19h, sáb 9h–14h.", pagamento: "Pix e cartão em até 3x." },
+    cerebro: {}, outras_info: "O Studio Bella Pele é uma clínica de estética facial no Centro, desde 2019. A gente acredita em cuidado de verdade, sem empurrar procedimento.\nLimpeza de pele: R$ 180 (60 min). Peeling de diamante: R$ 150. Pacote 3 limpezas: R$ 480.\nHorário: seg a sex 9h–19h, sáb 9h–14h. Rua das Acácias, 120 – Centro.\nPagamento: Pix ou cartão em até 3x. Agendamento só pelo WhatsApp, com 24h de antecedência.\nNão falamos de procedimentos médicos nem prometemos resultado.",
     instrucoes: "Você é a Muse, do Studio Bella Pele. Fale com carinho e leveza, como uma recepcionista experiente. Trate por você.",
     base_conhecimento: "Limpeza de pele: R$ 180 (60 min).\nPeeling de diamante: R$ 150.\nPacote 3 limpezas: R$ 480.\nHorário: seg a sex 9h–19h, sáb 9h–14h.\nEndereço: Rua das Acácias, 120 – Centro.\nAgendamento pelo WhatsApp.",
     objetivo: "Tirar dúvidas e levar a pessoa a agendar pelo WhatsApp.", link_cta: "https://wa.me/5511999999999?text=Quero%20agendar", palavras_transbordo: ["atendente", "humano", "reclamação"] }];
@@ -3577,16 +3573,23 @@ const CEREBRO = [
   ["tom", "Jeito de falar da marca", "Palavras que a marca usa, gírias, nível de formalidade…", 2],
   ["evitar", "Nunca falar sobre", "Assuntos e promessas proibidos, concorrentes…", 2],
 ];
+// Cérebro = um texto só, escrito do jeito da pessoa, com tudo sobre a empresa.
+// (Quem usou a versão com 13 campos tem o texto juntado aqui na primeira vez que abre.)
 function blocoCerebro(p) {
-  p.cerebro = p.cerebro && typeof p.cerebro === "object" ? p.cerebro : {};
-  const cont = h("span", { class: "dica", style: "margin-left:auto" });
-  const conta = () => { cont.textContent = `${CEREBRO.filter(([k]) => String(p.cerebro[k] || "").trim()).length} de ${CEREBRO.length} preenchidos`; };
+  const antigos = p.cerebro && typeof p.cerebro === "object" ? CEREBRO.filter(([k]) => String(p.cerebro[k] || "").trim()) : [];
+  if (antigos.length) {
+    p.outras_info = [antigos.map(([k, rot]) => `${rot}:\n${String(p.cerebro[k]).trim()}`).join("\n\n"), p.outras_info || ""].filter((t) => t.trim()).join("\n\n");
+    p.cerebro = {};
+  }
+  const cont = h("span", { class: "dica" });
+  const area = h("textarea", { class: "input cerebro-texto", rows: 6, maxlength: 30000, value: p.outras_info || "",
+    placeholder: "Escreva tudo sobre a empresa, do seu jeito: quem é, o que vende e por quanto, valores, horário, endereço, formas de pagamento, prazos, trocas, perguntas frequentes e o que a IA nunca deve falar.",
+    oninput: (e) => { p.outras_info = e.target.value; conta(); } });
+  const conta = () => { cont.textContent = `${(p.outras_info || "").length.toLocaleString("pt-BR")} de 30.000 caracteres`; };
   conta();
-  return h("details", { class: "cerebro", open: true },
-    h("summary", {}, icone("brilho"), h("strong", {}, "Cérebro da empresa"), cont),
-    h("p", { class: "dica" }, "Tudo que a IA sabe sobre este cliente. Quanto mais completo, mais natural e certeira fica a conversa. Ela nunca inventa o que não estiver aqui."),
-    h("div", { class: "cerebro-grade" }, CEREBRO.map(([k, rot, ph, linhas]) => h("label", { class: "campo" }, rot,
-      h("textarea", { class: "input", rows: linhas, maxlength: 6000, placeholder: ph, value: p.cerebro[k] || "", oninput: (e) => { p.cerebro[k] = e.target.value; conta(); } })))));
+  return h("label", { class: "campo" }, h("span", { style: "display:flex;align-items:center;gap:6px" }, icone("brilho"), "Cérebro da empresa"), area,
+    h("span", { style: "display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap" },
+      h("span", { class: "dica" }, "A IA só fala de preço, prazo e política que estiverem aqui. O resto ela passa para a equipe."), cont));
 }
 // Quais perfis (Instagram, TikTok, WhatsApp…) usam esta IA. Cada perfil pode ter a sua.
 function blocoPerfis(p) {
@@ -3637,12 +3640,10 @@ async function telaIA(el) {
       h("div", { class: "painel-corpo grade", style: "gap:var(--e3)" }, seletor,
         h("div", { class: "linha-campos" }, campo("Nome da IA", bind("nome", "input", { maxlength: 40 })),
           campo("Modelo", h("select", { class: "input", onchange: (e) => { p.modelo = e.target.value; pintar(); } },
-            MODELOS_IA.map(([v, t]) => h("option", { value: v, disabled: modelosLiberados && !modelosLiberados.has(v) && p.modelo !== v ? true : false, selected: (p.modelo === v || (v === "gpt-5.4-mini" && !MODELOS_IA.some(([m]) => m === p.modelo))) ? true : false }, t))), "Se o modelo escolhido não estiver liberado na sua conta da OpenAI, a IA usa o 5.4 mini.")),
+            MODELOS_IA.map(([v, t]) => h("option", { value: v, disabled: modelosLiberados && !modelosLiberados.has(v) && p.modelo !== v ? true : false, selected: (p.modelo === v || (v === "gpt-5.4-mini" && !MODELOS_IA.some(([m]) => m === p.modelo))) ? true : false }, t)))))),
         campo("Personalidade e jeito de falar", bind("personalidade", "textarea", { rows: 4, maxlength: 4000, placeholder: "Ex.: Você é a Ana, da equipe da loja. Fala de um jeito leve, trata por você…" }),
           "A IA conversa como alguém da equipe: frases curtas, sem dizer que é robô. Se perguntarem com sinceridade, ela não mente e oferece chamar uma pessoa."),
         blocoCerebro(p),
-        campo("Outras informações", bind("outras_info", "textarea", { rows: 4, maxlength: 20000, placeholder: "Qualquer outra coisa que a IA precisa saber sobre a empresa…" }),
-          "A IA só informa preço, prazo e política que estiverem no cérebro. O resto ela passa para a equipe."),
         blocoPerfis(p),
         h("div", { class: "linha-campos" }, campo("Objetivo da conversa", bind("objetivo", "input", { maxlength: 300 })),
           campo("Link de ação (WhatsApp, loja, agenda)", bind("link_cta", "input", { type: "url", placeholder: "https://wa.me/55…" }))),
