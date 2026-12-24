@@ -958,6 +958,19 @@ tbody tr:hover{background:color-mix(in srgb,var(--superficie-2) 60%,transparent)
 .login-form{background:var(--superficie)}
 @media(min-width:960px){.login-form form>.marca{display:none}}
 
+.seta-carrossel{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#0A1630;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(10,22,48,.25);transition:transform var(--t),background var(--t);z-index:2}
+.seta-carrossel:hover{background:#fff;transform:translateY(-50%) scale(1.06)}
+.seta-carrossel.esq{left:8px}.seta-carrossel.dir{right:8px}.seta-carrossel.dir .i{transform:scaleX(-1)}
+.seta-carrossel:focus-visible{outline:2px solid var(--primaria);outline-offset:2px}
+.pontos-carrossel{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:4px;z-index:2}
+.pontos-carrossel i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55)}.pontos-carrossel i.on{background:#fff}
+.post-mini{cursor:pointer}.post-mini.atual{outline:2px solid var(--primaria);outline-offset:2px}
+.story-botao{position:absolute;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;max-width:88%;background:#fff;color:#0A1630;font:700 13px/1.2 Manrope,Inter,sans-serif;border-radius:999px;padding:7px 14px 7px 7px;box-shadow:0 4px 14px rgba(10,22,48,.28);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2}
+.story-botao.pos-cima{top:16%}.story-botao.pos-meio{top:47%}.story-botao.pos-baixo{top:76%}
+.story-botao-ic{width:22px;height:22px;border-radius:50%;background:#1D4ED8;color:#fff;display:grid;place-items:center;flex:none}.story-botao-ic .i{width:13px;height:13px}
+.bloco-botao-story{border:1px solid var(--linha);border-radius:12px;padding:var(--e3);display:grid;gap:var(--e2);background:var(--superficie-2)}
+.agenda-auto{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--primaria);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.agenda-auto .i{width:12px;height:12px;flex:none}
+a.agenda-card{text-decoration:none}.agenda-card.st-insta{border-style:dashed}
 /* Agendamento de postagens */
 .agenda-barra{display:flex;flex-wrap:wrap;gap:var(--e2);align-items:center}
 .agenda-nav{display:inline-flex;align-items:center;gap:6px}
@@ -1579,7 +1592,7 @@ function criarApiDemo() {
     async atualizarConta(cid, patch) { Object.assign(contas.find((c) => c.id === cid), patch); },
     async removerConta(cid) { contas.splice(contas.findIndex((c) => c.id === cid), 1); },
     async automacoes() { await espera(); return automacoes; },
-    async salvarAutomacao(a) { const t = new Date().toISOString(); if (a.id) Object.assign(automacoes.find((x) => x.id === a.id), a, { atualizado_em: t }); else automacoes.push({ ...a, id: id(), execucoes: 0, criado_em: t, atualizado_em: t }); return a; },
+    async salvarAutomacao(a) { const t = new Date().toISOString(); if (a.id) Object.assign(automacoes.find((x) => x.id === a.id), a, { atualizado_em: t }); else { const n = { ...a, id: id(), execucoes: 0, criado_em: t, atualizado_em: t }; automacoes.push(n); return n; } return a; },
     async removerAutomacao(aid) { automacoes.splice(automacoes.findIndex((a) => a.id === aid), 1); },
     async execucoes(_, aid) {
       await espera();
@@ -3731,13 +3744,20 @@ async function prepararImagem(arquivo, tipo) {
 
 async function telaAgendamento(el) {
   carregando(el, 3);
-  let posts = [], autos = [];
+  let posts = [], autos = [], noInsta = [];
   try {
     estado.contas = await API.contas(estado.ws.id);
-    [posts, autos] = await Promise.all([API.agendados(estado.ws.id), API.automacoes(estado.ws.id).catch(() => [])]);
+    [posts, autos, noInsta] = await Promise.all([API.agendados(estado.ws.id), API.automacoes(estado.ws.id).catch(() => []), API.posts(estado.ws.id).catch(() => [])]);
   } catch (e) { return falhou(el, e, () => telaAgendamento(el)); }
-  autos = autos.filter((a) => a.gatilho === "comentario");
   const igs = estado.contas.filter((c) => c.plataforma === "instagram");
+  // O que a conta já postou no Instagram (inclusive fora do Samps Flow) entra no calendário
+  const TIPO_INSTA = { CAROUSEL_ALBUM: "carrossel", VIDEO: "reels", REELS: "reels", IMAGE: "feed" };
+  const doInsta = (x) => ({ _postado: true, id: "ig-" + x.id, conta_id: x.conta_id, tipo: TIPO_INSTA[x.tipo] || "feed", legenda: x.legenda || "", status: "publicado",
+    agendar_para: x.publicado_em, publicado_em: x.publicado_em, permalink: x.permalink, media_id: String(x.external_id), midias: [{ url: x.thumbnail_url || x.media_url, tipo: "imagem" }] });
+  const juntar = () => {
+    const ids = new Set(posts.map((p) => p.media_id).filter(Boolean));
+    return [...posts, ...noInsta.filter((x) => x.publicado_em && igs.some((c) => c.id === x.conta_id) && !ids.has(String(x.external_id))).map(doInsta)];
+  };
   if (!igs.length) {
     return el.replaceChildren(h("div", { class: "conteudo" }, h("div", { class: "painel vazio" }, icone("calendario"), h("h3", {}, "Conecte um Instagram para agendar"),
       h("p", {}, "Depois de conectar, você agenda feed, carrossel, Reels e story de cada perfil, e escolhe a automação que começa a valer quando o post sair."),
@@ -3760,18 +3780,28 @@ async function telaAgendamento(el) {
     h("button", { class: "btn peq icone", type: "button", "aria-label": "Próxima semana", style: "transform:scaleX(-1)", onclick: () => { semana.setDate(semana.getDate() + 7); pintar(); } }, icone("voltar")),
     h("button", { class: "btn peq fantasma", type: "button", onclick: () => { semana = inicioSemana(new Date()); pintar(); } }, "Hoje"));
 
-  const recarregar = async () => { try { posts = await API.agendados(estado.ws.id); pintar(); } catch (e) { toast(e.message, "erro"); } };
+  const recarregar = async () => { try { [posts, noInsta] = await Promise.all([API.agendados(estado.ws.id), API.posts(estado.ws.id).catch(() => noInsta)]); pintar(); } catch (e) { toast(e.message, "erro"); } };
+  // Busca no Instagram os posts de hoje e dos dias anteriores (no máximo a cada 3 min)
+  const chaveSync = "samps-sync-agenda-" + estado.ws.id;
+  if (!DEMO && Date.now() - Number(sessionStorage.getItem(chaveSync) || 0) > 180_000) {
+    sessionStorage.setItem(chaveSync, String(Date.now()));
+    API.sincronizarPosts(estado.ws.id, null).then(() => corpo.isConnected && recarregar()).catch(() => {});
+  }
   const abrir = (p, quando) => modalPostagem({ post: p, quando, igs, autos, filtro, aoSalvar: recarregar });
 
   function cartao(p) {
     const m = p.midias?.[0];
+    const auto = p.automacao_id ? autos.find((a) => a.id === p.automacao_id) : null;
     const capa = m ? (m.tipo === "video" ? h("video", { src: m.url, muted: true, preload: "metadata", playsinline: true }) : h("img", { src: m.url, alt: "", loading: "lazy" })) : icone(TIPOS_POST[p.tipo]?.[1] || "imagem");
-    const [rot, cls] = STATUS_POST[p.status] || [p.status, ""];
-    return h("button", { class: "agenda-card st-" + p.status, type: "button", title: p.erro || p.legenda || "", onclick: () => abrir(p) },
+    const [rot, cls] = p._postado ? ["No Instagram", "ok"] : STATUS_POST[p.status] || [p.status, ""];
+    const attrs = p._postado ? { class: "agenda-card st-publicado st-insta", href: p.permalink || "#", target: "_blank", rel: "noopener noreferrer", title: (p.legenda || "").slice(0, 200) }
+      : { class: "agenda-card st-" + p.status, type: "button", title: p.erro || p.legenda || "", onclick: () => abrir(p) };
+    return h(p._postado ? "a" : "button", attrs,
       h("span", { class: "agenda-capa" }, capa, p.midias?.length > 1 ? h("span", { class: "agenda-qtd" }, String(p.midias.length)) : null),
       h("span", { class: "agenda-info" },
         h("span", { class: "agenda-hora" }, new Date(p.agendar_para).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), " · ", TIPOS_POST[p.tipo]?.[0] || p.tipo),
         h("span", { class: "agenda-conta" }, nomeConta(p.conta_id)),
+        auto ? h("span", { class: "agenda-auto", title: auto.nome }, icone("raio"), auto.gatilho === "story_resposta" ? "Botão com link" : auto.nome) : null,
         h("span", { class: "selo " + cls }, rot)));
   }
 
@@ -3779,7 +3809,7 @@ async function telaAgendamento(el) {
     localStorage.setItem("samps-agenda-visao", visao);
     abas.replaceChildren(...[["semana", "Semana"], ["lista", "Lista"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(visao === k), onclick: () => { visao = k; pintar(); } }, t)));
     navSemana.hidden = visao !== "semana";
-    const meus = posts.filter((p) => !filtro || p.conta_id === filtro).filter((p) => p.status !== "cancelado");
+    const meus = juntar().filter((p) => !filtro || p.conta_id === filtro).filter((p) => p.status !== "cancelado");
     if (visao === "semana") {
       const fim = new Date(semana); fim.setDate(fim.getDate() + 6);
       tituloSemana.textContent = `${semana.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })} – ${fim.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}`.replace(/\./g, "");
@@ -3791,14 +3821,14 @@ async function telaAgendamento(el) {
         return h("section", { class: "agenda-dia" + (d.getTime() === hoje ? " hoje" : "") + (passado ? " passado" : "") },
           h("header", {}, h("span", {}, d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "")), h("b", {}, String(d.getDate())),
             passado ? null : h("button", { class: "btn peq icone fantasma", type: "button", "aria-label": "Agendar neste dia", onclick: () => { const q = new Date(d); q.setHours(d.getTime() === hoje ? new Date().getHours() + 1 : 10, 0, 0, 0); abrir(null, q); } }, icone("mais"))),
-          doDia.length ? doDia.map(cartao) : h("p", { class: "agenda-vazio" }, passado ? "" : "Nada agendado"));
+          doDia.length ? doDia.map(cartao) : h("p", { class: "agenda-vazio" }, passado ? "Nada postado" : "Nada agendado"));
       })));
     } else {
       const agora = Date.now();
       const grupos = [
         ["Próximas", meus.filter((p) => ["agendado", "publicando", "rascunho"].includes(p.status)).sort((a, b) => new Date(a.agendar_para) - new Date(b.agendar_para))],
         ["Com erro", meus.filter((p) => p.status === "erro")],
-        ["Publicadas", meus.filter((p) => p.status === "publicado").sort((a, b) => new Date(b.publicado_em || b.agendar_para) - new Date(a.publicado_em || a.agendar_para)).slice(0, 60)],
+        ["Já postadas", meus.filter((p) => p.status === "publicado").sort((a, b) => new Date(b.publicado_em || b.agendar_para) - new Date(a.publicado_em || a.agendar_para)).slice(0, 60)],
       ].filter(([, l]) => l.length);
       corpo.replaceChildren(grupos.length ? h("div", { class: "grade", style: "gap:var(--e4)" }, grupos.map(([t, l]) => h("section", {},
         h("h3", { class: "tit-secao", style: "font-size:15px;margin-bottom:var(--e2)" }, t, h("span", { class: "dica", style: "margin-left:8px" }, String(l.length))),
@@ -3811,18 +3841,49 @@ async function telaAgendamento(el) {
   el.replaceChildren(h("div", { class: "conteudo" },
     h("div", { class: "barra-ferramentas agenda-barra" }, seletor, abas, navSemana,
       h("button", { class: "btn primario", type: "button", style: "margin-left:auto", onclick: () => abrir(null) }, icone("mais"), "Nova postagem")),
-    h("p", { class: "dica", style: "margin:0" }, "O Samps Flow publica sozinho na hora marcada, mesmo com o painel fechado. Quando o post sai, a automação escolhida passa a valer nele."),
+    h("p", { class: "dica", style: "margin:0" }, "O Samps Flow publica sozinho na hora marcada, mesmo com o painel fechado. Os dias anteriores mostram tudo o que o perfil postou no Instagram."),
     corpo));
   pintar();
   // Ao vivo: quando o robô publica, o cartão muda sozinho
-  ouvintesRealtime.add((tabela) => { if (tabela === "posts_agendados" && corpo.isConnected) { clearTimeout(telaAgendamento._t); telaAgendamento._t = setTimeout(recarregar, 800); } });
+  ouvintesRealtime.add((tabela) => { if ((tabela === "posts_agendados" || tabela === "posts_instagram") && corpo.isConnected) { clearTimeout(telaAgendamento._t); telaAgendamento._t = setTimeout(recarregar, 800); } });
 }
+
+// Desenha o botão do story na própria imagem (o Instagram não deixa sistemas de fora pôr a figurinha de link).
+// Quem responde o story recebe o link no direct pela automação de resposta ao story.
+async function desenharBotaoStory(origem, texto, posicao) {
+  const blob = origem instanceof Blob ? origem : await (await fetch(origem)).blob();
+  const bmp = await createImageBitmap(blob, { imageOrientation: "from-image" });
+  const W = Math.min(1080, bmp.width), H = Math.round(bmp.height * (W / bmp.width));
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  g.drawImage(bmp, 0, 0, W, H); bmp.close?.();
+  const fs = Math.round(W * 0.042), alt = Math.round(fs * 2.4), raio = alt / 2, ic = Math.round(alt * 0.62);
+  g.font = `700 ${fs}px Manrope, Inter, system-ui, sans-serif`;
+  const txt = String(texto).slice(0, 40);
+  const larg = Math.min(W * 0.9, g.measureText(txt).width + ic + fs * 2.6);
+  const x = (W - larg) / 2, y = Math.round(H * ({ cima: 0.16, meio: 0.47, baixo: 0.76 }[posicao] || 0.76));
+  g.save(); g.shadowColor = "rgba(10,22,48,.28)"; g.shadowBlur = fs; g.shadowOffsetY = fs * 0.2;
+  g.fillStyle = "#FFFFFF"; g.beginPath(); g.roundRect(x, y, larg, alt, raio); g.fill(); g.restore();
+  // Ícone: círculo azul com seta
+  const cx = x + fs * 0.7 + ic / 2, cy = y + alt / 2;
+  g.fillStyle = "#1D4ED8"; g.beginPath(); g.arc(cx, cy, ic / 2, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = "#FFFFFF"; g.lineWidth = Math.max(2, ic * 0.1); g.lineCap = "round"; g.lineJoin = "round";
+  const a = ic * 0.2; g.beginPath(); g.moveTo(cx - a, cy + a); g.lineTo(cx + a, cy - a); g.moveTo(cx - a * 0.3, cy - a); g.lineTo(cx + a, cy - a); g.lineTo(cx + a, cy + a * 0.3); g.stroke();
+  g.fillStyle = "#0A1630"; g.textBaseline = "middle";
+  g.fillText(txt, x + fs * 1.3 + ic, cy + fs * 0.04, larg - ic - fs * 2);
+  return await new Promise((ok, falha) => c.toBlob((b) => b ? ok(b) : falha(new Error("Não deu para desenhar o botão.")), "image/jpeg", 0.92));
+}
+const linkValido = (u) => { try { const x = new URL(u); return x.protocol === "https:" || x.protocol === "http:"; } catch { return false; } };
 
 function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
   const editando = !!post?.id, travado = post && ["publicando", "publicado"].includes(post.status);
-  const p = post ? { ...post, midias: [...(post.midias || [])] } : { conta_id: filtro || igs[0].id, tipo: "feed", legenda: "", midias: [], automacao_id: null, compartilhar_feed: true,
+  const p = post ? { ...post, midias: [...(post.midias || [])], extras: { ...(post.extras || {}) } } : { conta_id: filtro || igs[0].id, tipo: "feed", legenda: "", midias: [], automacao_id: null, compartilhar_feed: true, extras: {},
     agendar_para: (quando || (() => { const d = new Date(); d.setHours(d.getHours() + 1, 0, 0, 0); return d; })()).toISOString() };
-  let agora = false;
+  // Botão com link do story (fica em extras.botao) e automação nova criada aqui mesmo
+  const botao = { ativo: false, texto: "Responda LINK e receba no direct", link: "", mensagem: "Oi {{primeiro_nome}}! Aqui está o link que você pediu:", posicao: "baixo", ...(p.extras.botao || {}) };
+  if (botao.original && p.midias[0]) p.midias[0] = { ...p.midias[0], url: botao.original }; // edita sobre a imagem sem o botão
+  const nova = { palavras: "", publica: true, dm: "Oi {{primeiro_nome}}! Aqui está o que você pediu:", botaoTexto: "Abrir o link", botaoLink: "" };
+  let agora = false, idx = 0;
   const extras = new Set(); // outros perfis para publicar a mesma postagem
   const novos = new Map();  // url de prévia -> arquivo ainda não enviado
   const fechar = () => { veu.remove(); document.removeEventListener("keydown", esc); novos.forEach((_, u) => URL.revokeObjectURL(u)); };
@@ -3832,6 +3893,7 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
   const btn = h("button", { class: "btn primario", type: "submit" });
   const regras = () => ({ feed: [1, 1, ["imagem"]], carrossel: [2, 10, ["imagem", "video"]], reels: [1, 1, ["video"]], story: [1, 1, ["imagem", "video"]] })[p.tipo];
   const entrada = h("input", { type: "file", hidden: true, multiple: true, onchange: (e) => { adicionar([...e.target.files]); e.target.value = ""; } });
+  const autosComentario = () => autos.filter((a) => a.gatilho === "comentario" && (!a.conta_id || a.conta_id === p.conta_id));
 
   async function adicionar(arquivos) {
     const [, max, aceita] = regras();
@@ -3840,11 +3902,45 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
       if (!tipo || !aceita.includes(tipo)) { toast(p.tipo === "reels" ? "Reels precisa de um vídeo." : p.tipo === "feed" ? "No feed vai uma imagem. Para vídeo, escolha Reels." : "Arquivo não aceito.", "erro"); continue; }
       if (tipo === "video" && !/^video\/(mp4|quicktime)$/.test(f.type)) { toast("Use vídeo MP4 ou MOV.", "erro"); continue; }
       if (tipo === "video" && f.size > LIMITE_VIDEO) { toast("Vídeo maior que 50 MB. Comprima antes de enviar.", "erro"); continue; }
-      if (max === 1) { p.midias.forEach((m) => novos.has(m.url) && (URL.revokeObjectURL(m.url), novos.delete(m.url))); p.midias = []; }
+      if (max === 1) { p.midias.forEach((m) => novos.has(m.url) && (URL.revokeObjectURL(m.url), novos.delete(m.url))); p.midias = []; delete botao.original; }
       if (p.midias.length >= max) { toast(`No máximo ${max} arquivos.`, "erro"); break; }
       const url = URL.createObjectURL(f); novos.set(url, f); p.midias.push({ url, tipo });
     }
+    idx = Math.min(idx, Math.max(0, p.midias.length - 1));
     pintar();
+  }
+
+  function campoBotaoStory() {
+    const video = p.midias[0]?.tipo === "video";
+    return h("div", { class: "bloco-botao-story" },
+      h("label", { class: "chave" }, h("input", { type: "checkbox", checked: botao.ativo, disabled: travado ? true : false, onchange: (e) => { botao.ativo = e.target.checked; pintar(); } }), h("span", { class: "trilho" }), "Botão com link no story"),
+      botao.ativo ? h("div", { class: "grade", style: "gap:var(--e2)" },
+        h("label", { class: "campo" }, "Texto do botão", h("input", { class: "input", maxlength: 40, value: botao.texto, disabled: travado ? true : false, oninput: (e) => { botao.texto = e.target.value; pintarPrevia(); } })),
+        h("label", { class: "campo" }, "Link", h("input", { class: "input", type: "url", inputmode: "url", placeholder: "https://wa.me/55... ou o link do seu site", value: botao.link, disabled: travado ? true : false, oninput: (e) => (botao.link = e.target.value.trim()) })),
+        h("label", { class: "campo" }, "Mensagem no direct", h("textarea", { class: "input", rows: 2, maxlength: 640, value: botao.mensagem, disabled: travado ? true : false, oninput: (e) => (botao.mensagem = e.target.value) })),
+        h("div", { class: "campo" }, "Posição do botão", h("div", { class: "seg", role: "group", "aria-label": "Posição do botão" }, [["cima", "Em cima"], ["meio", "No meio"], ["baixo", "Embaixo"]].map(([k, t]) =>
+          h("button", { type: "button", disabled: travado ? true : false, "aria-pressed": String(botao.posicao === k), onclick: () => { botao.posicao = k; pintar(); } }, t)))),
+        h("p", { class: "dica", style: "margin:0" }, video
+          ? "Em vídeo o botão não é desenhado: escreva o texto do botão no próprio vídeo. Quem responder o story recebe o link no direct na hora."
+          : "O botão é desenhado no story e quem responder o story recebe o link no direct na hora. O Instagram não deixa sistemas de fora colocarem a figurinha de link clicável.")) : null);
+  }
+
+  function campoAutomacao() {
+    const lista = autosComentario();
+    const sel = p.automacao_id === "__nova" ? "__nova" : p.automacao_id || "";
+    return h("div", { class: "campo" }, "Automação quando o post sair",
+      h("select", { class: "input", disabled: travado ? true : false, onchange: (e) => { p.automacao_id = e.target.value || null; pintar(); } },
+        h("option", { value: "" }, "Nenhuma"),
+        h("option", { value: "__nova", selected: sel === "__nova" ? true : false }, "+ Criar automação nova para este post"),
+        lista.map((a) => h("option", { value: a.id, selected: a.id === sel ? true : false }, a.nome + (a.ativa ? "" : " (desligada)")))),
+      sel === "__nova" ? h("div", { class: "bloco-botao-story grade", style: "gap:var(--e2)" },
+        h("label", { class: "campo" }, "Palavra-chave no comentário", h("input", { class: "input", placeholder: "Ex.: EU QUERO, link (vazio = qualquer comentário)", value: nova.palavras, oninput: (e) => (nova.palavras = e.target.value) })),
+        h("label", { class: "chave" }, h("input", { type: "checkbox", checked: nova.publica, onchange: (e) => (nova.publica = e.target.checked) }), h("span", { class: "trilho" }), "Responder o comentário dizendo que mandou no direct"),
+        h("label", { class: "campo" }, "Mensagem no direct", h("textarea", { class: "input", rows: 2, maxlength: 640, value: nova.dm, oninput: (e) => (nova.dm = e.target.value) })),
+        h("div", { class: "linha-campos" },
+          h("label", { class: "campo" }, "Texto do botão", h("input", { class: "input", maxlength: 20, value: nova.botaoTexto, oninput: (e) => (nova.botaoTexto = e.target.value) })),
+          h("label", { class: "campo" }, "Link do botão (opcional)", h("input", { class: "input", type: "url", placeholder: "https://", value: nova.botaoLink, oninput: (e) => (nova.botaoLink = e.target.value.trim()) })))) : null,
+      h("span", { class: "dica" }, "A automação passa a valer neste post e é ligada sozinha quando ele sair."));
   }
 
   function pintar() {
@@ -3854,10 +3950,11 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
     entrada.accept = { feed: "image/*", carrossel: "image/*,video/mp4,video/quicktime", reels: "video/mp4,video/quicktime", story: "image/*,video/mp4,video/quicktime" }[p.tipo];
     const tipos = h("div", { class: "seg", role: "group", "aria-label": "Tipo de postagem" }, Object.entries(TIPOS_POST).map(([k, [t, ic]]) =>
       h("button", { type: "button", disabled: travado ? true : false, "aria-pressed": String(p.tipo === k), onclick: () => {
-        p.tipo = k; const [, mx, ac] = regras(); p.midias = p.midias.filter((m) => ac.includes(m.tipo)).slice(0, mx); pintar(); } }, icone(ic), " ", t)));
+        p.tipo = k; const [, mx, ac] = regras(); p.midias = p.midias.filter((m) => ac.includes(m.tipo)).slice(0, mx); idx = 0; pintar(); } }, icone(ic), " ", t)));
     const zona = h("div", { class: "post-midias" },
-      p.midias.map((m, i) => h("figure", { class: "post-mini" }, m.tipo === "video" ? h("video", { src: m.url, muted: true, playsinline: true, preload: "metadata" }) : h("img", { src: m.url, alt: "" }),
-        travado ? null : h("button", { class: "btn peq icone", type: "button", "aria-label": "Tirar arquivo", onclick: () => { if (novos.has(m.url)) { URL.revokeObjectURL(m.url); novos.delete(m.url); } p.midias.splice(i, 1); pintar(); } }, icone("x")))),
+      p.midias.map((m, i) => h("figure", { class: "post-mini" + (i === idx && p.midias.length > 1 ? " atual" : ""), onclick: () => { idx = i; pintarPrevia(); pintar(); } },
+        m.tipo === "video" ? h("video", { src: m.url, muted: true, playsinline: true, preload: "metadata" }) : h("img", { src: m.url, alt: "" }),
+        travado ? null : h("button", { class: "btn peq icone", type: "button", "aria-label": "Tirar arquivo", onclick: (e) => { e.stopPropagation(); if (novos.has(m.url)) { URL.revokeObjectURL(m.url); novos.delete(m.url); } if (i === 0) delete botao.original; p.midias.splice(i, 1); idx = Math.min(idx, Math.max(0, p.midias.length - 1)); pintar(); } }, icone("x")))),
       !travado && p.midias.length < max ? h("button", { class: "post-add", type: "button", onclick: () => entrada.click(),
         ondragover: (e) => e.preventDefault(), ondrop: (e) => { e.preventDefault(); adicionar([...e.dataTransfer.files]); } },
         icone("mais"), h("span", {}, p.midias.length ? "Adicionar" : { feed: "Escolher imagem", carrossel: "Escolher fotos ou vídeos", reels: "Escolher vídeo", story: "Escolher foto ou vídeo" }[p.tipo]),
@@ -3866,21 +3963,17 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
     const contar = () => { const n = (p.legenda || "").length, tags = ((p.legenda || "").match(/#[\p{L}\p{N}_]+/gu) || []).length; legendaCont.textContent = `${n}/2.200 · ${tags}/30 hashtags`; legendaCont.style.color = n > 2200 || tags > 30 ? "var(--erro)" : ""; };
     contar();
     esquerda.replaceChildren(...[
-      h("label", { class: "campo" }, "Perfil", h("select", { class: "input", disabled: travado || editando ? true : false, onchange: (e) => { p.conta_id = e.target.value; extras.delete(p.conta_id); pintar(); } },
+      h("label", { class: "campo" }, "Perfil", h("select", { class: "input", disabled: travado || editando ? true : false, onchange: (e) => { p.conta_id = e.target.value; extras.delete(p.conta_id); if (p.automacao_id && p.automacao_id !== "__nova" && !autosComentario().some((a) => a.id === p.automacao_id)) p.automacao_id = null; pintar(); } },
         igs.map((c) => h("option", { value: c.id, selected: c.id === p.conta_id ? true : false }, "@" + (c.username || c.nome))))),
       h("div", { class: "campo" }, "Tipo", tipos),
       !editando && igs.length > 1 ? h("div", { class: "campo" }, "Publicar também em", h("div", { class: "perfis-lista" }, igs.filter((c) => c.id !== p.conta_id).map((c) => h("label", { class: "chip-perfil" },
         h("input", { type: "checkbox", checked: extras.has(c.id), onchange: (e) => e.target.checked ? extras.add(c.id) : extras.delete(c.id) }), h("span", {}, "@" + (c.username || c.nome)))))) : null,
       h("div", { class: "campo" }, p.tipo === "carrossel" ? `Arquivos (${p.midias.length}/${max})` : "Arquivo", zona, entrada),
-      p.tipo === "story" ? h("div", { class: "aviso-convite", style: "align-items:flex-start" }, icone("link"), h("p", { style: "margin:0" },
-        "O Instagram não deixa sistemas de fora colocarem a figurinha de link no story. Dica: escreva no story \"responda LINK\" e crie uma automação de resposta ao story que manda o link no direct.")) : null,
+      p.tipo === "story" ? campoBotaoStory() : null,
       p.tipo === "story" ? null : h("label", { class: "campo" }, "Legenda", h("textarea", { class: "input", rows: 5, maxlength: 2200, disabled: travado ? true : false, value: p.legenda || "",
         placeholder: "Escreva a legenda. Dica: \"Comenta EU QUERO que te mando no direct\" combina com uma automação.", oninput: (e) => { p.legenda = e.target.value; contar(); pintarPrevia(); } }), legendaCont),
       p.tipo === "reels" ? h("label", { class: "chave" }, h("input", { type: "checkbox", checked: p.compartilhar_feed !== false, disabled: travado ? true : false, onchange: (e) => (p.compartilhar_feed = e.target.checked) }), h("span", { class: "trilho" }), "Mostrar também no feed") : null,
-      p.tipo === "story" ? null : h("label", { class: "campo" }, "Automação quando o post sair",
-        h("select", { class: "input", disabled: travado ? true : false, onchange: (e) => (p.automacao_id = e.target.value || null) },
-          h("option", { value: "" }, "Nenhuma"), autos.filter((a) => !a.conta_id || a.conta_id === p.conta_id).map((a) => h("option", { value: a.id, selected: a.id === p.automacao_id ? true : false }, a.nome + (a.ativa ? "" : " (desligada)")))),
-        h("span", { class: "dica" }, autos.length ? "A automação passa a valer neste post e é ligada sozinha." : h("span", {}, "Nenhuma automação de comentário ainda. ", h("a", { href: "#automacoes" }, "Criar automação")))),
+      p.tipo === "story" ? null : campoAutomacao(),
       travado ? null : h("div", { class: "campo" }, "Quando",
         h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" },
           h("div", { class: "seg", role: "group", "aria-label": "Quando publicar" }, [[false, "Agendar"], [true, "Publicar agora"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(agora === v), onclick: () => { agora = v; pintar(); } }, t))),
@@ -3894,12 +3987,39 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
   }
   function pintarPrevia() {
     const conta = igs.find((c) => c.id === p.conta_id);
-    const m = p.midias[0];
+    const n = p.midias.length;
+    if (idx >= n) idx = Math.max(0, n - 1);
+    const m = p.midias[idx];
     const midia = m ? (m.tipo === "video" ? h("video", { src: m.url, muted: true, autoplay: true, loop: true, playsinline: true }) : h("img", { src: m.url, alt: "Prévia" })) : h("div", { class: "post-previa-vazia" }, icone(TIPOS_POST[p.tipo][1]), "Prévia");
+    const ir = (d) => { idx = (idx + d + n) % n; pintarPrevia(); };
     previa.className = "post-previa " + (p.tipo === "story" || p.tipo === "reels" ? "vertical" : "");
     previa.replaceChildren(...[h("div", { class: "post-previa-topo" }, h("span", { class: "avatar mini" }, conta?.avatar_url ? h("img", { src: conta.avatar_url, alt: "" }) : iniciais(conta?.username)), h("b", {}, conta?.username || "perfil")),
-      h("div", { class: "post-previa-midia" }, midia, p.midias.length > 1 ? h("span", { class: "agenda-qtd" }, `1/${p.midias.length}`) : null),
+      h("div", { class: "post-previa-midia" }, midia,
+        n > 1 ? h("span", { class: "agenda-qtd" }, `${idx + 1}/${n}`) : null,
+        n > 1 ? h("button", { class: "seta-carrossel esq", type: "button", "aria-label": "Foto anterior", onclick: () => ir(-1) }, icone("voltar")) : null,
+        n > 1 ? h("button", { class: "seta-carrossel dir", type: "button", "aria-label": "Próxima foto", onclick: () => ir(1) }, icone("voltar")) : null,
+        n > 1 ? h("span", { class: "pontos-carrossel" }, p.midias.map((_, i) => h("i", { class: i === idx ? "on" : "" }))) : null,
+        p.tipo === "story" && botao.ativo && botao.texto ? h("span", { class: "story-botao pos-" + botao.posicao }, h("span", { class: "story-botao-ic" }, icone("link")), botao.texto) : null),
       p.tipo === "story" ? null : h("p", { class: "post-previa-legenda" }, h("b", {}, (conta?.username || "perfil") + " "), (p.legenda || "").slice(0, 180) + ((p.legenda || "").length > 180 ? "… mais" : ""))].filter(Boolean));
+  }
+
+  // Automações criadas a partir da postagem (ficam desligadas até o post sair; o robô liga)
+  async function autoStory(cid, idExistente) {
+    const a = { ...(idExistente ? { id: idExistente } : { workspace_id: estado.ws.id }), conta_id: cid, nome: ("Botão do story · " + fmtDataHora(agora ? new Date() : p.agendar_para)).slice(0, 60),
+      ativa: false, gatilho: "story_resposta", prioridade: 60, filtros: { modo: "qualquer", palavras: [], posts: [], repetir: "sempre", story_link: true },
+      acoes: [{ tipo: "dm", texto: botao.mensagem || "Aqui está o link:", botoes: [{ titulo: "Abrir o link", url: botao.link }] }] };
+    const r = await API.salvarAutomacao(a);
+    return r?.id || idExistente;
+  }
+  async function autoComentario(cid) {
+    const palavras = nova.palavras.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    const acoes = [];
+    if (nova.publica) acoes.push({ tipo: "resposta_publica", textos: ["Te mandei no direct!", "Olha seu direct 💌", "Enviado no direct!"] });
+    acoes.push({ tipo: "dm", texto: nova.dm, ...(nova.botaoLink ? { botoes: [{ titulo: nova.botaoTexto || "Abrir o link", url: nova.botaoLink }] } : {}) });
+    const r = await API.salvarAutomacao({ workspace_id: estado.ws.id, conta_id: cid, nome: ("Post " + fmtDataHora(agora ? new Date() : p.agendar_para) + (palavras.length ? " · " + palavras[0].toUpperCase() : "")).slice(0, 60),
+      ativa: false, gatilho: "comentario", prioridade: 50, filtros: { modo: palavras.length ? "contem" : "qualquer", palavras, posts: [], repetir: "sempre", escolha_posts: "depois" }, acoes });
+    if (r?.id && !autos.includes(r)) autos.push(r);
+    return r?.id || null;
   }
 
   const form = h("form", { class: "caixa-post", onsubmit: async (e) => {
@@ -3909,25 +4029,45 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
     if (p.midias.length < min) return toast(p.tipo === "carrossel" ? "O carrossel precisa de pelo menos 2 arquivos." : "Escolha o arquivo da postagem.", "erro");
     if ((p.legenda || "").length > 2200 || ((p.legenda || "").match(/#[\p{L}\p{N}_]+/gu) || []).length > 30) return toast("A legenda passou do limite do Instagram.", "erro");
     if (!agora && new Date(p.agendar_para).getTime() < Date.now() - 60_000) return toast("Escolha um horário no futuro.", "erro");
+    const comBotao = p.tipo === "story" && botao.ativo;
+    if (comBotao && (!botao.texto.trim() || !linkValido(botao.link))) return toast("Preencha o texto do botão e um link que comece com https://", "erro");
+    if (p.tipo !== "story" && p.automacao_id === "__nova") {
+      if (!nova.dm.trim()) return toast("Escreva a mensagem que vai no direct.", "erro");
+      if (nova.botaoLink && !linkValido(nova.botaoLink)) return toast("O link do botão precisa começar com https://", "erro");
+    }
     btn.disabled = true;
     try {
       // Sobe os arquivos novos (imagem vira JPEG; a Meta baixa por link público)
       const midias = [];
+      let original = null;
       for (let i = 0; i < p.midias.length; i++) {
         const m = p.midias[i];
-        if (!novos.has(m.url)) { midias.push(m); continue; }
+        const desenhar = comBotao && m.tipo === "imagem" && i === 0;
+        if (!novos.has(m.url) && !desenhar) { midias.push({ url: m.url, tipo: m.tipo }); continue; }
         btn.textContent = `Enviando ${i + 1} de ${p.midias.length}…`;
         const f = novos.get(m.url);
-        const blob = m.tipo === "imagem" ? await prepararImagem(f, p.tipo) : f;
         const ext = m.tipo === "imagem" ? "jpg" : (f.type === "video/quicktime" ? "mov" : "mp4");
-        midias.push({ url: await API.enviarMidia(estado.ws.id, blob, ext, m.tipo === "imagem" ? "image/jpeg" : f.type), tipo: m.tipo });
+        const jpeg = f && m.tipo === "imagem" ? await prepararImagem(f, p.tipo) : null;
+        if (desenhar) {
+          original = f ? await API.enviarMidia(estado.ws.id, jpeg, "jpg", "image/jpeg") : m.url;
+          const comB = await desenharBotaoStory(jpeg || m.url, botao.texto.trim(), botao.posicao);
+          midias.push({ url: await API.enviarMidia(estado.ws.id, comB, "jpg", "image/jpeg"), tipo: "imagem" });
+        } else midias.push({ url: await API.enviarMidia(estado.ws.id, jpeg || f, ext, m.tipo === "imagem" ? "image/jpeg" : f.type), tipo: m.tipo });
       }
       btn.textContent = "Salvando…";
-      const base = { workspace_id: estado.ws.id, tipo: p.tipo, legenda: p.tipo === "story" ? "" : (p.legenda || ""), midias, automacao_id: p.tipo === "story" ? null : (p.automacao_id || null),
+      const base = { workspace_id: estado.ws.id, tipo: p.tipo, legenda: p.tipo === "story" ? "" : (p.legenda || ""), midias,
         compartilhar_feed: p.compartilhar_feed !== false, agendar_para: agora ? new Date().toISOString() : p.agendar_para, status: "agendado", erro: null };
+      const extrasDe = (autoId) => comBotao ? { botao: { ativo: true, texto: botao.texto.trim(), link: botao.link, mensagem: botao.mensagem, posicao: botao.posicao, original, automacao_id: autoId } } : {};
       const salvos = [];
-      if (editando) salvos.push(await API.salvarAgendado({ ...base, id: post.id, conta_id: post.conta_id }));
-      else for (const cid of [p.conta_id, ...extras]) salvos.push(await API.salvarAgendado({ ...base, conta_id: cid, automacao_id: cid === p.conta_id ? base.automacao_id : null }));
+      const contas = editando ? [post.conta_id] : [p.conta_id, ...extras];
+      let autoNova = null;
+      for (const cid of contas) {
+        let automacao_id = null;
+        if (comBotao) automacao_id = await autoStory(cid, editando ? post.extras?.botao?.automacao_id : null);
+        else if (p.tipo !== "story" && cid === contas[0]) automacao_id = p.automacao_id === "__nova" ? (autoNova = await autoComentario(cid)) : (p.automacao_id || null);
+        salvos.push(await API.salvarAgendado({ ...base, ...(editando ? { id: post.id } : {}), conta_id: cid, automacao_id, extras: extrasDe(automacao_id) }));
+      }
+      if (autoNova) p.automacao_id = autoNova;
       if (agora) {
         btn.textContent = "Publicando…";
         const r = await Promise.allSettled(salvos.map((s) => API.publicarAgora(s.id)));
@@ -3945,7 +4085,6 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
         if (!confirm("Excluir esta postagem agendada?")) return;
         try { await API.removerAgendado(post.id); toast("Postagem excluída."); fechar(); aoSalvar?.(); } catch (er) { toast(er.message, "erro"); }
       } }, icone("lixo"), "Excluir") : null,
-      post?.status === "publicado" && editando ? null : null,
       h("button", { class: "btn fantasma", type: "button", style: "margin-left:auto", onclick: fechar }, "Cancelar"), btn));
   const veu = h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "tit-post", onmousedown: (e) => { if (e.target === veu) fechar(); } }, form);
   document.addEventListener("keydown", esc);
