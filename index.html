@@ -4241,7 +4241,8 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
       const partes = p.tipo === "story" ? midias.map((m, i) => ({ midias: [{ url: m.url, tipo: m.tipo }], botao: m.botao, orig: m.original || null, seg: i }))
         : [{ midias: midias.map((m) => ({ url: m.url, tipo: m.tipo })), botao: null, orig: null, seg: 0 }];
       void original;
-      const quandoBase = agora ? Date.now() : new Date(p.agendar_para).getTime();
+      // "Publicar agora": horários já no passado e em sequência (1 s entre cada), para o robô manter a ordem
+      const quandoBase = agora ? Date.now() - (partes.length + 1) * 1000 : new Date(p.agendar_para).getTime();
       const salvos = [];
       const contas = editando ? [post.conta_id] : [p.conta_id, ...extras];
       let autoNova = null;
@@ -4260,7 +4261,7 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
         const r = [];
         for (const sv of salvos) r.push(...await Promise.allSettled([API.publicarAgora(sv.id)])); // um de cada vez, para os stories saírem na ordem
         const falhas = r.filter((x) => x.status === "rejected" || x.value?.estado === "erro");
-        toast(falhas.length ? (falhas[0].reason?.message || falhas[0].value?.erro || "Não deu para publicar.") : r.some((x) => x.value?.estado === "processando") ? `Vídeo enviado. O ${p.tipo === "tiktok" ? "TikTok" : "Instagram"} está processando e publica em instantes.` : p.tipo === "tiktok" ? "Publicado no TikTok." : "Publicado no Instagram.", falhas.length ? "erro" : undefined);
+        toast(falhas.length ? (falhas[0].reason?.message || falhas[0].value?.erro || "Não deu para publicar.") : r.some((x) => x.value?.estado === "na_fila") ? "Publicando na ordem certa: os próximos saem em instantes." : r.some((x) => x.value?.estado === "processando") ? `Vídeo enviado. O ${p.tipo === "tiktok" ? "TikTok" : "Instagram"} está processando e publica em instantes.` : p.tipo === "tiktok" ? "Publicado no TikTok." : "Publicado no Instagram.", falhas.length ? "erro" : undefined);
       } else toast(contas.length > 1 ? `Agendado em ${contas.length} perfis.` : partes.length > 1 ? `${partes.length} stories agendados para ${fmtDataHora(base.agendar_para)}.` : `Agendado para ${fmtDataHora(base.agendar_para)}.`);
       fechar(); aoSalvar?.();
     } catch (er) { toast(er.message, "erro"); btn.disabled = false; pintar(); }
