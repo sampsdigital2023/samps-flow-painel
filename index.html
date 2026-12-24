@@ -1311,7 +1311,8 @@ function criarApiReal() {
       return out;
     },
     async posts(ws, contaId) {
-      let q = sb.from("posts_instagram").select("*").eq("workspace_id", ws).order("publicado_em", { ascending: false }).limit(300);
+      // Stories ficam fora de Postagens (não têm comentários para automação); aparecem no Agendamento
+      let q = sb.from("posts_instagram").select("*").eq("workspace_id", ws).or("tipo.is.null,tipo.neq.STORY").order("publicado_em", { ascending: false }).limit(300);
       if (contaId) q = q.eq("conta_id", contaId);
       return ok(await q);
     },
@@ -1322,6 +1323,7 @@ function criarApiReal() {
       if (contaId) q = q.eq("conta_id", contaId);
       return ok(await q);
     },
+    async sincronizarStories(ws) { const { data, error } = await sb.functions.invoke("samps-flow-publicar", { body: { acao: "stories", workspace_id: ws } }); if (error) throw error; return data; },
     async sincronizarPosts(ws, contaId) { return fn("sincronizar-posts", { workspace_id: ws, conta_id: contaId || undefined }); },
     async contasEncontradas(idEscolha) { return fn("escolher-contas", { id: idEscolha }); },
     async confirmarContas(idEscolha, paginas) { return fn("escolher-contas", { id: idEscolha, paginas }); },
@@ -1433,6 +1435,9 @@ function criarApiDemo() {
     .forEach(([legenda, dias, curtidas, comentarios_qtd], i) => postsDemo.push({ id: "tt" + i, workspace_id: "ws1", conta_id: "c-tt", external_id: "7400000000000" + i, tipo: "VIDEO", legenda,
       media_url: capaDemo(legenda, i + 2), thumbnail_url: capaDemo(legenda, i + 2), permalink: "https://www.tiktok.com/", curtidas, comentarios_qtd,
       publicado_em: new Date(Date.now() - dias * 86400000).toISOString(), sincronizado_em: new Date().toISOString() }));
+  // Story de exemplo postado hoje pelo app (aparece no Agendamento)
+  postsDemo.push({ id: "st0", workspace_id: "ws1", conta_id: "c1", external_id: "1790000000999", tipo: "STORY", legenda: null, media_url: capaDemo("Story de hoje (exemplo)", 4), thumbnail_url: capaDemo("Story de hoje (exemplo)", 4),
+    permalink: "https://www.instagram.com/", publicado_em: new Date(Date.now() - 2 * 3600000).toISOString(), sincronizado_em: new Date().toISOString() });
   // Agendamento: imagens de exemplo desenhadas na hora (sem depender de sites de fora)
   const capaAgenda = (cor, txt) => { const c = document.createElement("canvas"); c.width = 400; c.height = 500; const g = c.getContext("2d"); g.fillStyle = cor; g.fillRect(0, 0, 400, 500); g.fillStyle = "#fff"; g.font = "700 34px Manrope, sans-serif"; g.fillText(txt, 30, 260); return c.toDataURL("image/jpeg", 0.8); };
   const emDias = (d, hh) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(hh, 0, 0, 0); return x.toISOString(); };
@@ -1619,7 +1624,8 @@ function criarApiDemo() {
         detalhe: i % 7 === 3 ? "mesma pessoa nas últimas 24h" : "", criado_em: new Date(agora - (i * 37 + 4) * min).toISOString() }));
     },
     async participantes() { await espera(); return [{ id: "c1", nome: "Juliana Prado", username: "ju.prado" }, { id: "c2", nome: "Carol Freitas", username: "carol.ff" }, { id: "c3", nome: "Rafael Souza", username: "rafa.souza" }]; },
-    async posts(_, contaId) { await espera(); return postsDemo.filter((x) => !contaId || x.conta_id === contaId); },
+    async posts(_, contaId) { await espera(); return postsDemo.filter((x) => x.tipo !== "STORY" && (!contaId || x.conta_id === contaId)); },
+    async sincronizarStories() { await espera(); return { stories: 0 }; },
     async postsEntre(_, contaId, de, ate) { await espera(); return postsDemo.filter((x) => (!contaId || x.conta_id === contaId) && x.publicado_em >= de && x.publicado_em < ate); },
     async sincronizarPosts() { await espera(); postsDemo.forEach((x) => (x.sincronizado_em = new Date().toISOString())); return { resultado: [{ conta: "studiobellapele", posts: postsDemo.length }] }; },
     async personas() { await espera(); return personas; },
@@ -3770,7 +3776,7 @@ async function telaAgendamento(el) {
   } catch (e) { return falhou(el, e, () => telaAgendamento(el)); }
   const igs = estado.contas.filter((c) => c.plataforma === "instagram");
   // O que a conta já postou no Instagram (inclusive fora do Samps Flow) entra no calendário
-  const TIPO_INSTA = { CAROUSEL_ALBUM: "carrossel", VIDEO: "reels", REELS: "reels", IMAGE: "feed" };
+  const TIPO_INSTA = { CAROUSEL_ALBUM: "carrossel", VIDEO: "reels", REELS: "reels", IMAGE: "feed", STORY: "story" };
   const doInsta = (x) => ({ _postado: true, id: "ig-" + x.id, conta_id: x.conta_id, tipo: TIPO_INSTA[x.tipo] || "feed", legenda: x.legenda || "", status: "publicado",
     agendar_para: x.publicado_em, publicado_em: x.publicado_em, permalink: x.permalink, media_id: String(x.external_id), midias: [{ url: x.thumbnail_url || x.media_url, tipo: "imagem" }] });
   const juntar = () => {
@@ -3816,7 +3822,7 @@ async function telaAgendamento(el) {
   const chaveSync = "samps-sync-agenda-" + estado.ws.id;
   if (!DEMO && Date.now() - Number(sessionStorage.getItem(chaveSync) || 0) > 180_000) {
     sessionStorage.setItem(chaveSync, String(Date.now()));
-    API.sincronizarPosts(estado.ws.id, null).then(() => corpo.isConnected && recarregar()).catch(() => {});
+    Promise.allSettled([API.sincronizarPosts(estado.ws.id, null), API.sincronizarStories(estado.ws.id)]).then(() => corpo.isConnected && recarregar());
   }
   const abrir = (p, quando) => modalPostagem({ post: p, quando, igs, autos, filtro, aoSalvar: recarregar });
 
