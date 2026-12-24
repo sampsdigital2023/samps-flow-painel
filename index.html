@@ -523,6 +523,8 @@ tr.linha-clicavel{cursor:pointer}tr.linha-clicavel:hover td,tr.linha-clicavel:fo
 .chip-perfil small{color:var(--tinta-3)}
 .chip-perfil:has(input:checked){border-color:var(--primaria);background:var(--primaria-clara)}
 .chip-perfil.desligado{opacity:.55;cursor:not-allowed}
+.aviso-tt{margin:0;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:#FFF7E6;border:1px solid #F5D08A;color:#6B4A00;font-size:13px;line-height:1.45}
+.aviso-tt .i{flex:none;margin-top:2px}
 @media(min-width:1100px){.ia-grade{grid-template-columns:1.2fr 1fr}}
 .playground{display:flex;flex-direction:column;height:620px}
 .playground .msgs{background:var(--superficie-2)}
@@ -1634,7 +1636,7 @@ function criarApiDemo() {
     async participantes() { await espera(); return [{ id: "c1", nome: "Juliana Prado", username: "ju.prado" }, { id: "c2", nome: "Carol Freitas", username: "carol.ff" }, { id: "c3", nome: "Rafael Souza", username: "rafa.souza" }]; },
     async posts(_, contaId) { await espera(); return postsDemo.filter((x) => x.tipo !== "STORY" && (!contaId || x.conta_id === contaId)); },
     async sincronizarStories() { await espera(); return { stories: 0 }; },
-    async tiktokInfo() { await espera(); return { nome: "Bella Pele", username: "bellapele.tiktok", opcoes: ["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "SELF_ONLY"], sem_comentario: false, sem_duet: false, sem_stitch: true, max_seg: 600 }; },
+    async tiktokInfo() { await espera(); return { nome: "Bella Pele", username: "bellapele.tiktok", opcoes: ["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "SELF_ONLY"], sem_comentario: false, sem_duet: false, sem_stitch: true, max_seg: 600, sem_auditoria: true }; },
     async postsEntre(_, contaId, de, ate) { await espera(); return postsDemo.filter((x) => (!contaId || x.conta_id === contaId) && x.publicado_em >= de && x.publicado_em < ate); },
     async sincronizarPosts() { await espera(); postsDemo.forEach((x) => (x.sincronizado_em = new Date().toISOString())); return { resultado: [{ conta: "studiobellapele", posts: postsDemo.length }] }; },
     async personas() { await espera(); return personas; },
@@ -3897,6 +3899,7 @@ async function telaAgendamento(el) {
   el.replaceChildren(h("div", { class: "conteudo" },
     h("div", { class: "barra-ferramentas agenda-barra" }, seletor, abas, navSemana,
       h("button", { class: "btn primario", type: "button", style: "margin-left:auto", onclick: () => abrir(null) }, icone("mais"), "Nova postagem")),
+    ...igs.filter((c) => c.ultimo_erro && c.status === "ativa").slice(0, 3).map((c) => h("p", { class: "aviso-tt" }, icone("alerta"), h("span", {}, h("b", {}, nomePerfilAg(c) + ": "), c.ultimo_erro))),
     h("p", { class: "dica", style: "margin:0" }, "O Samps Flow publica sozinho na hora marcada, mesmo com o painel fechado. Os dias anteriores mostram tudo o que o perfil postou no Instagram e no TikTok."),
     corpo));
   pintar();
@@ -4019,8 +4022,12 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
       h("span", {}, rotulo + (bloqueado ? " (desligado na conta)" : "")));
     const opcoes = (d.opcoes || []).filter((o) => PRIVACIDADE_TT[o]);
     if (tt.privacidade && !opcoes.includes(tt.privacidade)) tt.privacidade = "";
+    // App sem auditoria do TikTok: só sai com "Só eu" (e conta privada); já deixa escolhido
+    if (d.sem_auditoria && !tt.privacidade && !editando && opcoes.includes("SELF_ONLY") && !tt.marca_parceria) tt.privacidade = "SELF_ONLY";
     return h("div", { class: "bloco-botao-story grade", style: "gap:var(--e2)" },
       h("p", { style: "margin:0;display:flex;align-items:center;gap:8px" }, icone("tiktok"), h("span", {}, "Vai para ", h("b", {}, d.nome || "a conta"), d.username ? ` (@${d.username})` : "")),
+      d.sem_auditoria ? h("p", { class: "aviso-tt" }, icone("alerta"), h("span", {}, h("b", {}, "O app ainda está em análise no TikTok. "),
+        "Até a aprovação, o TikTok só aceita vídeo com \"Só eu\" e com a conta privada (Configurações → Privacidade → Conta privada no app do TikTok). Depois de aprovado, todas as opções passam a valer sozinhas.")) : null,
       h("label", { class: "campo" }, "Quem pode ver este vídeo",
         h("select", { class: "input", required: true, disabled: dis, onchange: (e) => { tt.privacidade = e.target.value; pintar(); } },
           h("option", { value: "", disabled: true, selected: !tt.privacidade ? true : false }, "Escolha quem pode ver"),
@@ -4119,6 +4126,7 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
             onchange: (e) => { if (e.target.value) p.agendar_para = new Date(e.target.value).toISOString(); } }))),
       post?.erro ? h("p", { class: "dica", style: "color:var(--erro);margin:0" }, icone("alerta"), " ", post.erro) : null,
       post?.permalink ? h("a", { class: "btn", href: post.permalink, target: "_blank", rel: "noopener" }, icone(ehTikTok ? "tiktok" : "instagram"), ehTikTok ? "Ver no TikTok" : "Ver no Instagram") : null,
+      conta?.ultimo_erro && conta.status === "ativa" ? h("p", { class: "dica", style: "color:var(--erro);margin:0" }, icone("alerta"), " ", conta.ultimo_erro) : null,
       conta && conta.status !== "ativa" ? h("p", { class: "dica", style: "color:var(--erro);margin:0" }, (ehTikTok ? "Este TikTok" : "Este Instagram") + " precisa ser reconectado em Canais antes de publicar.") : null].filter(Boolean));
     pintarPrevia();
     void min;
