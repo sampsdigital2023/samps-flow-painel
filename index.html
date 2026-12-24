@@ -957,6 +957,60 @@ tbody tr:hover{background:color-mix(in srgb,var(--superficie-2) 60%,transparent)
 @media(prefers-reduced-motion:reduce){.ilus-login .bolha{animation:none}}
 .login-form{background:var(--superficie)}
 @media(min-width:960px){.login-form form>.marca{display:none}}
+
+/* Agendamento de postagens */
+.agenda-barra{display:flex;flex-wrap:wrap;gap:var(--e2);align-items:center}
+.agenda-nav{display:inline-flex;align-items:center;gap:6px}
+.agenda-nav[hidden]{display:none}
+.agenda-titulo{font:700 15px var(--fonte-titulo);min-width:120px;text-align:center}
+.agenda-semana{display:grid;gap:var(--e2);grid-template-columns:repeat(7,minmax(0,1fr))}
+@media(max-width:1100px){.agenda-semana{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
+.agenda-dia{background:var(--superficie);border:1px solid var(--linha);border-radius:var(--r);padding:var(--e2);display:flex;flex-direction:column;gap:8px;min-height:180px;min-width:0}
+.agenda-dia.hoje{border-color:var(--primaria);box-shadow:0 0 0 1px var(--primaria) inset}
+.agenda-dia.passado{background:var(--superficie-2)}
+.agenda-dia header{display:flex;align-items:center;gap:6px;color:var(--tinta-3);font-size:12px;text-transform:capitalize}
+.agenda-dia header b{font:700 18px var(--fonte-titulo);color:var(--tinta)}
+.agenda-dia header .btn{margin-left:auto}
+.agenda-vazio{margin:auto 0;color:var(--tinta-3);font-size:12px;text-align:center}
+.agenda-card{display:flex;gap:8px;align-items:center;text-align:left;width:100%;background:var(--superficie);border:1px solid var(--linha);border-radius:10px;padding:6px;cursor:pointer;font:inherit;color:inherit;transition:border-color var(--t),box-shadow var(--t);min-width:0}
+.agenda-card:hover{border-color:var(--primaria);box-shadow:var(--sombra-1)}
+.agenda-card.st-erro{border-color:var(--erro)}
+.agenda-card.st-publicado{opacity:.85}
+.agenda-capa{position:relative;flex:none;width:44px;height:55px;border-radius:8px;overflow:hidden;background:var(--primaria-clara);display:grid;place-items:center;color:var(--primaria)}
+.agenda-capa img,.agenda-capa video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.agenda-qtd{position:absolute;top:4px;right:4px;background:rgba(15,23,42,.7);color:#fff;font-size:10px;font-weight:700;border-radius:6px;padding:1px 5px}
+.agenda-info{display:grid;gap:2px;min-width:0;font-size:12px}
+.agenda-hora{font-weight:600;color:var(--tinta)}
+.agenda-conta{color:var(--tinta-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agenda-info .selo{height:18px;font-size:11px;width:max-content}
+.agenda-lista{display:grid;gap:8px}
+.agenda-linha{display:grid;grid-template-columns:110px minmax(0,1fr);gap:var(--e2);align-items:center}
+.agenda-dia-txt{font-size:13px;color:var(--tinta-2);text-transform:capitalize}
+.modal .caixa-post{width:min(940px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:var(--superficie);border-radius:var(--r);animation:entra var(--t);overflow:hidden;padding:0;gap:0}
+.caixa-post-cab{display:flex;align-items:center;gap:8px;padding:var(--e3) var(--e4);border-bottom:1px solid var(--linha)}
+.caixa-post-corpo{display:grid;gap:var(--e4);padding:var(--e4);overflow:auto;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.caixa-post-corpo{grid-template-columns:minmax(0,1fr) 300px}}
+.caixa-post-rodape{display:flex;gap:8px;align-items:center;padding:var(--e3) var(--e4);border-top:1px solid var(--linha)}
+.caixa-post .seg button{display:inline-flex;align-items:center;gap:4px}
+.caixa-post .campo{min-width:0}
+.caixa-post .seg{width:auto;justify-self:start}
+@media(max-width:520px){.caixa-post .seg button{padding:6px 10px}.caixa-post-corpo{padding:var(--e3)}}
+.caixa-post .seg .i{width:14px;height:14px}
+.post-midias{display:flex;flex-wrap:wrap;gap:8px}
+.post-mini{position:relative;width:88px;height:110px;margin:0;border-radius:10px;overflow:hidden;background:var(--superficie-2);border:1px solid var(--linha)}
+.post-mini img,.post-mini video{width:100%;height:100%;object-fit:cover}
+.post-mini .btn{position:absolute;top:4px;right:4px;width:26px;height:26px;padding:0;background:rgba(255,255,255,.92)}
+.post-add{display:grid;place-items:center;align-content:center;gap:4px;min-width:150px;height:110px;padding:8px 14px;border:1.5px dashed var(--linha-forte);border-radius:10px;background:var(--superficie-2);color:var(--tinta-2);cursor:pointer;font:600 13px var(--fonte)}
+.post-add:hover{border-color:var(--primaria);color:var(--primaria)}
+.post-add small{font-weight:400;font-size:11px;color:var(--tinta-3)}
+.post-previa{align-self:start;position:sticky;top:0;border:1px solid var(--linha);border-radius:16px;overflow:hidden;background:var(--superficie)}
+.post-previa-topo{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13px}
+.post-previa-topo .avatar.mini{width:28px;height:28px;font-size:11px}
+.post-previa-midia{position:relative;aspect-ratio:4/5;background:var(--superficie-2);display:grid;place-items:center}
+.post-previa.vertical .post-previa-midia{aspect-ratio:9/16}
+.post-previa-midia img,.post-previa-midia video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.post-previa-vazia{display:grid;place-items:center;gap:6px;color:var(--tinta-3);font-size:13px}
+.post-previa-legenda{margin:0;padding:8px 10px 12px;font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
 </style>
 </head>
 <body>
@@ -1249,6 +1303,25 @@ function criarApiReal() {
     },
     async removerPersona(id) { ok(await sb.from("personas_ia").delete().eq("id", id)); },
     async testarIA(persona_id, historico) { return fn("testar-ia", { persona_id, historico }); },
+    // Agendamento de postagens
+    async agendados(ws) { return ok(await sb.from("posts_agendados").select("*").eq("workspace_id", ws).order("agendar_para", { ascending: false }).limit(400)); },
+    async salvarAgendado(p) {
+      const { id, ...resto } = p;
+      return id ? ok(await sb.from("posts_agendados").update(resto).eq("id", id).select().single())
+                : ok(await sb.from("posts_agendados").insert(resto).select().single());
+    },
+    async removerAgendado(id) { ok(await sb.from("posts_agendados").delete().eq("id", id)); },
+    async enviarMidia(ws, blob, ext, tipo) {
+      const caminho = `${ws}/${crypto.randomUUID()}.${ext}`;
+      ok(await sb.storage.from("postagens").upload(caminho, blob, { contentType: tipo, upsert: false, cacheControl: "31536000" }));
+      return sb.storage.from("postagens").getPublicUrl(caminho).data.publicUrl;
+    },
+    async publicarAgora(id) {
+      const { data, error } = await sb.functions.invoke("samps-flow-publicar", { body: { acao: "agora", id } });
+      if (error) { let msg = error.message; try { msg = (await error.context.json()).erro || msg; } catch (_) {} throw new Error(msg); }
+      if (data?.erro && data.estado !== "erro") throw new Error(data.erro);
+      return data;
+    },
     async modelosIA() { const r = await fetch(`${CFG.supabaseUrl}/functions/v1/samps-flow-status?modelos=1`); const j = await r.json(); return j.modelos || null; },
     async conversas(ws) {
       return ok(await sb.from("conversas")
@@ -1274,6 +1347,7 @@ function criarApiReal() {
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "execucoes_automacao", filter: `workspace_id=eq.${ws}` }, (p) => cb("execucoes_automacao", p))
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "comentarios", filter: `workspace_id=eq.${ws}` }, (p) => cb("comentarios", p))
         .on("postgres_changes", { event: "*", schema: "public", table: "contatos", filter: `workspace_id=eq.${ws}` }, (p) => cb("contatos", p))
+        .on("postgres_changes", { event: "*", schema: "public", table: "posts_agendados", filter: `workspace_id=eq.${ws}` }, (p) => cb("posts_agendados", p))
         .subscribe();
       return () => sb.removeChannel(ch);
     },
@@ -1328,6 +1402,15 @@ function criarApiDemo() {
     .forEach(([legenda, dias, curtidas, comentarios_qtd], i) => postsDemo.push({ id: "tt" + i, workspace_id: "ws1", conta_id: "c-tt", external_id: "7400000000000" + i, tipo: "VIDEO", legenda,
       media_url: capaDemo(legenda, i + 2), thumbnail_url: capaDemo(legenda, i + 2), permalink: "https://www.tiktok.com/", curtidas, comentarios_qtd,
       publicado_em: new Date(Date.now() - dias * 86400000).toISOString(), sincronizado_em: new Date().toISOString() }));
+  // Agendamento: imagens de exemplo desenhadas na hora (sem depender de sites de fora)
+  const capaAgenda = (cor, txt) => { const c = document.createElement("canvas"); c.width = 400; c.height = 500; const g = c.getContext("2d"); g.fillStyle = cor; g.fillRect(0, 0, 400, 500); g.fillStyle = "#fff"; g.font = "700 34px Manrope, sans-serif"; g.fillText(txt, 30, 260); return c.toDataURL("image/jpeg", 0.8); };
+  const emDias = (d, hh) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(hh, 0, 0, 0); return x.toISOString(); };
+  const agendadosDemo = [
+    { id: "ag1", workspace_id: "ws1", conta_id: "c1", tipo: "feed", legenda: "Pacote de verão: 3 limpezas por R$ 480. Comenta PACOTE que te mando no direct! (exemplo)", midias: [{ url: capaAgenda("#1D4ED8", "Pacote verão"), tipo: "imagem" }], agendar_para: emDias(1, 10), status: "agendado", automacao_id: "a1" },
+    { id: "ag2", workspace_id: "ws1", conta_id: "c1", tipo: "carrossel", legenda: "5 cuidados com a pele no calor. Salva! (exemplo)", midias: [{ url: capaAgenda("#0F1F42", "5 cuidados"), tipo: "imagem" }, { url: capaAgenda("#15803D", "Dica 1"), tipo: "imagem" }], agendar_para: emDias(2, 18), status: "agendado" },
+    { id: "ag3", workspace_id: "ws1", conta_id: "c1", tipo: "story", legenda: "", midias: [{ url: capaAgenda("#A16207", "Agenda aberta"), tipo: "imagem" }], agendar_para: emDias(0, 20), status: "agendado" },
+    { id: "ag4", workspace_id: "ws1", conta_id: "c1", tipo: "feed", legenda: "Antes e depois (exemplo)", midias: [{ url: capaAgenda("#475569", "Antes/depois"), tipo: "imagem" }], agendar_para: emDias(-1, 11), status: "publicado", publicado_em: emDias(-1, 11), permalink: "https://www.instagram.com/" },
+  ];
   const personas = [{ id: "p1", workspace_id: "ws1", nome: "Muse", padrao: true, ativa: true, usar_posts: true, modelo: "gpt-5.4-mini", esforco: "low",
     cerebro: {}, outras_info: "O Studio Bella Pele é uma clínica de estética facial no Centro, desde 2019. A gente acredita em cuidado de verdade, sem empurrar procedimento.\nLimpeza de pele: R$ 180 (60 min). Peeling de diamante: R$ 150. Pacote 3 limpezas: R$ 480.\nHorário: seg a sex 9h–19h, sáb 9h–14h. Rua das Acácias, 120 – Centro.\nPagamento: Pix ou cartão em até 3x. Agendamento só pelo WhatsApp, com 24h de antecedência.\nNão falamos de procedimentos médicos nem prometemos resultado.",
     instrucoes: "Você é a Muse, do Studio Bella Pele. Fale com carinho e leveza, como uma recepcionista experiente. Trate por você.",
@@ -1510,6 +1593,11 @@ function criarApiDemo() {
     async personas() { await espera(); return personas; },
     async salvarPersona(p) { if (p.padrao) personas.forEach((x) => (x.padrao = false)); if (p.id) Object.assign(personas.find((x) => x.id === p.id), p); else personas.push({ ...p, id: id() }); return p; },
     async removerPersona(pid) { personas.splice(personas.findIndex((p) => p.id === pid), 1); },
+    async agendados() { await espera(); return agendadosDemo; },
+    async salvarAgendado(p) { await espera(); if (p.id) { Object.assign(agendadosDemo.find((x) => x.id === p.id), p); return p; } const n = { ...p, id: id(), criado_em: new Date().toISOString() }; agendadosDemo.push(n); return n; },
+    async removerAgendado(pid) { agendadosDemo.splice(agendadosDemo.findIndex((x) => x.id === pid), 1); },
+    async enviarMidia(_, blob) { await espera(); return URL.createObjectURL(blob); },
+    async publicarAgora(pid) { await espera(); const x = agendadosDemo.find((y) => y.id === pid); Object.assign(x, { status: "publicado", publicado_em: new Date().toISOString(), permalink: "https://www.instagram.com/" }); return { id: pid, estado: "publicado" }; },
     async testarIA(_, hist) {
       await espera(900);
       const t = (hist.at(-1)?.texto || "").toLowerCase();
@@ -1568,7 +1656,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude\.
 const estado = { ws: null, workspaces: [], tela: "visao", contas: [], personas: [], desassinar: null, naoLidas: 0 };
 let API = api;
 const TELAS = {
-  visao: ["Visão geral", "painel"], inbox: ["Inbox", "inbox"], automacoes: ["Automações", "raio"], posts: ["Postagens", "imagem"],
+  visao: ["Visão geral", "painel"], inbox: ["Inbox", "inbox"], automacoes: ["Automações", "raio"], posts: ["Postagens", "imagem"], agendamento: ["Agendamento", "calendario"],
   contatos: ["Contatos", "pessoas"], ia: ["Assistente IA", "brilho"], contas: ["Canais", "plug"],
 };
 
@@ -1576,6 +1664,7 @@ const TELAS = {
 const SUBTITULOS = {
   visao: "Como os seus perfis performaram nos últimos 7 dias", inbox: "Todas as conversas do direct em um só lugar",
   automacoes: "Comentários e mensagens que viram atendimento sozinhos", posts: "Posts do Instagram e vídeos do TikTok, com as automações de cada um",
+  agendamento: "Feed, carrossel, Reels e story publicados sozinhos na hora marcada",
   contatos: "Quem já conversou com os seus perfis", ia: "Como a IA atende os seus clientes, 24 horas por dia",
   contas: "Instagram, TikTok, WhatsApp e os outros canais do cliente",
 };
@@ -1998,7 +2087,7 @@ function renderApp() {
 
   $("#raiz").replaceChildren(h("div", { class: "app" + (recolhida ? " recolhida" : "") }, lateral,
     h("main", { id: "principal" }, DEMO ? h("div", { class: "faixa-demo" }, "Modo demonstração: dados de exemplo, nada é enviado às redes. Abra sem ?demo no endereço para usar de verdade.") : null, topo, conteudo), abas));
-  const FUNCOES_TELA = { visao: telaVisao, inbox: telaInbox, automacoes: telaAutomacoes, posts: telaPosts, contatos: telaContatos, ia: telaIA, contas: telaContas };
+  const FUNCOES_TELA = { visao: telaVisao, inbox: telaInbox, automacoes: telaAutomacoes, posts: telaPosts, agendamento: telaAgendamento, contatos: telaContatos, ia: telaIA, contas: telaContas };
   FUNCOES_TELA[tela](conteudo);
   ligarAoVivo(tela, conteudo, FUNCOES_TELA[tela]);
 }
@@ -3611,6 +3700,257 @@ async function aplicarPerfis(personaId, perfis) {
     if (quer && c.persona_id !== personaId) { await API.atualizarConta(c.id, { persona_id: personaId }); c.persona_id = personaId; }
     else if (!quer && c.persona_id === personaId) { await API.atualizarConta(c.id, { persona_id: null }); c.persona_id = null; }
   }
+}
+
+/* =====================================================================
+   Tela: Agendamento de postagens (feed, carrossel, Reels e story)
+   O robô samps-flow-publicar publica na hora marcada e liga a automação ao post.
+   ===================================================================== */
+const TIPOS_POST = { feed: ["Feed", "imagem"], carrossel: ["Carrossel", "camadas"], reels: ["Reels", "video"], story: ["Story", "relogio"] };
+const STATUS_POST = { agendado: ["Agendado", ""], publicando: ["Publicando", "ia"], publicado: ["Publicado", "ok"], erro: ["Com erro", "erro"], cancelado: ["Cancelado", ""], rascunho: ["Rascunho", ""] };
+const LIMITE_VIDEO = 50 * 1024 * 1024;
+const dia0 = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+const inicioSemana = (d) => { const x = dia0(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }; // segunda
+const paraInputData = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
+
+// O Instagram só aceita JPEG e, no feed, proporção entre 4:5 e 1.91:1: converte e corta o excesso no centro.
+async function prepararImagem(arquivo, tipo) {
+  const bmp = await createImageBitmap(arquivo, { imageOrientation: "from-image" });
+  let sx = 0, sy = 0, sw = bmp.width, sh = bmp.height;
+  if (tipo === "feed" || tipo === "carrossel") {
+    const r = sw / sh;
+    if (r < 0.8) { const nh = Math.round(sw / 0.8); sy = Math.round((sh - nh) / 2); sh = nh; }
+    else if (r > 1.91) { const nw = Math.round(sh * 1.91); sx = Math.round((sw - nw) / 2); sw = nw; }
+  }
+  const escala = Math.min(1, 1440 / sw);
+  const c = document.createElement("canvas"); c.width = Math.round(sw * escala); c.height = Math.round(sh * escala);
+  c.getContext("2d").drawImage(bmp, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  bmp.close?.();
+  return await new Promise((ok, falha) => c.toBlob((b) => b ? ok(b) : falha(new Error("Não deu para preparar a imagem.")), "image/jpeg", 0.9));
+}
+
+async function telaAgendamento(el) {
+  carregando(el, 3);
+  let posts = [], autos = [];
+  try {
+    estado.contas = await API.contas(estado.ws.id);
+    [posts, autos] = await Promise.all([API.agendados(estado.ws.id), API.automacoes(estado.ws.id).catch(() => [])]);
+  } catch (e) { return falhou(el, e, () => telaAgendamento(el)); }
+  autos = autos.filter((a) => a.gatilho === "comentario");
+  const igs = estado.contas.filter((c) => c.plataforma === "instagram");
+  if (!igs.length) {
+    return el.replaceChildren(h("div", { class: "conteudo" }, h("div", { class: "painel vazio" }, icone("calendario"), h("h3", {}, "Conecte um Instagram para agendar"),
+      h("p", {}, "Depois de conectar, você agenda feed, carrossel, Reels e story de cada perfil, e escolhe a automação que começa a valer quando o post sair."),
+      h("button", { class: "btn primario", onclick: (e) => conectarInstagram(e.currentTarget) }, icone("instagram"), "Conectar Instagram"))));
+  }
+  const perfil = perfilAtivo();
+  let filtro = perfil && igs.some((c) => c.id === perfil.id) ? perfil.id : "";
+  let visao = localStorage.getItem("samps-agenda-visao") || "semana", semana = inicioSemana(new Date());
+  const nomeConta = (id) => { const c = igs.find((x) => x.id === id); return c ? "@" + (c.username || c.nome) : "perfil removido"; };
+  const corpo = h("div", { "aria-live": "polite" });
+  const tituloSemana = h("strong", { class: "agenda-titulo" });
+
+  const seletor = h("select", { class: "input", "aria-label": "Perfil", style: "width:auto;min-width:180px", onchange: (e) => { filtro = e.target.value; pintar(); } },
+    igs.length > 1 ? h("option", { value: "" }, "Todos os perfis") : null,
+    igs.map((c) => h("option", { value: c.id, selected: c.id === filtro ? true : false }, "@" + (c.username || c.nome))));
+  const abas = h("div", { class: "seg", role: "group", "aria-label": "Visualização" });
+  const navSemana = h("div", { class: "agenda-nav" },
+    h("button", { class: "btn peq icone", type: "button", "aria-label": "Semana anterior", onclick: () => { semana.setDate(semana.getDate() - 7); pintar(); } }, icone("voltar")),
+    tituloSemana,
+    h("button", { class: "btn peq icone", type: "button", "aria-label": "Próxima semana", style: "transform:scaleX(-1)", onclick: () => { semana.setDate(semana.getDate() + 7); pintar(); } }, icone("voltar")),
+    h("button", { class: "btn peq fantasma", type: "button", onclick: () => { semana = inicioSemana(new Date()); pintar(); } }, "Hoje"));
+
+  const recarregar = async () => { try { posts = await API.agendados(estado.ws.id); pintar(); } catch (e) { toast(e.message, "erro"); } };
+  const abrir = (p, quando) => modalPostagem({ post: p, quando, igs, autos, filtro, aoSalvar: recarregar });
+
+  function cartao(p) {
+    const m = p.midias?.[0];
+    const capa = m ? (m.tipo === "video" ? h("video", { src: m.url, muted: true, preload: "metadata", playsinline: true }) : h("img", { src: m.url, alt: "", loading: "lazy" })) : icone(TIPOS_POST[p.tipo]?.[1] || "imagem");
+    const [rot, cls] = STATUS_POST[p.status] || [p.status, ""];
+    return h("button", { class: "agenda-card st-" + p.status, type: "button", title: p.erro || p.legenda || "", onclick: () => abrir(p) },
+      h("span", { class: "agenda-capa" }, capa, p.midias?.length > 1 ? h("span", { class: "agenda-qtd" }, String(p.midias.length)) : null),
+      h("span", { class: "agenda-info" },
+        h("span", { class: "agenda-hora" }, new Date(p.agendar_para).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), " · ", TIPOS_POST[p.tipo]?.[0] || p.tipo),
+        h("span", { class: "agenda-conta" }, nomeConta(p.conta_id)),
+        h("span", { class: "selo " + cls }, rot)));
+  }
+
+  function pintar() {
+    localStorage.setItem("samps-agenda-visao", visao);
+    abas.replaceChildren(...[["semana", "Semana"], ["lista", "Lista"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(visao === k), onclick: () => { visao = k; pintar(); } }, t)));
+    navSemana.hidden = visao !== "semana";
+    const meus = posts.filter((p) => !filtro || p.conta_id === filtro).filter((p) => p.status !== "cancelado");
+    if (visao === "semana") {
+      const fim = new Date(semana); fim.setDate(fim.getDate() + 6);
+      tituloSemana.textContent = `${semana.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })} – ${fim.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}`.replace(/\./g, "");
+      const hoje = dia0(new Date()).getTime();
+      corpo.replaceChildren(h("div", { class: "agenda-semana" }, Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(semana); d.setDate(d.getDate() + i);
+        const doDia = meus.filter((p) => dia0(p.agendar_para).getTime() === d.getTime()).sort((a, b) => new Date(a.agendar_para) - new Date(b.agendar_para));
+        const passado = d.getTime() < hoje;
+        return h("section", { class: "agenda-dia" + (d.getTime() === hoje ? " hoje" : "") + (passado ? " passado" : "") },
+          h("header", {}, h("span", {}, d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "")), h("b", {}, String(d.getDate())),
+            passado ? null : h("button", { class: "btn peq icone fantasma", type: "button", "aria-label": "Agendar neste dia", onclick: () => { const q = new Date(d); q.setHours(d.getTime() === hoje ? new Date().getHours() + 1 : 10, 0, 0, 0); abrir(null, q); } }, icone("mais"))),
+          doDia.length ? doDia.map(cartao) : h("p", { class: "agenda-vazio" }, passado ? "" : "Nada agendado"));
+      })));
+    } else {
+      const agora = Date.now();
+      const grupos = [
+        ["Próximas", meus.filter((p) => ["agendado", "publicando", "rascunho"].includes(p.status)).sort((a, b) => new Date(a.agendar_para) - new Date(b.agendar_para))],
+        ["Com erro", meus.filter((p) => p.status === "erro")],
+        ["Publicadas", meus.filter((p) => p.status === "publicado").sort((a, b) => new Date(b.publicado_em || b.agendar_para) - new Date(a.publicado_em || a.agendar_para)).slice(0, 60)],
+      ].filter(([, l]) => l.length);
+      corpo.replaceChildren(grupos.length ? h("div", { class: "grade", style: "gap:var(--e4)" }, grupos.map(([t, l]) => h("section", {},
+        h("h3", { class: "tit-secao", style: "font-size:15px;margin-bottom:var(--e2)" }, t, h("span", { class: "dica", style: "margin-left:8px" }, String(l.length))),
+        h("div", { class: "agenda-lista" }, l.map((p) => h("div", { class: "agenda-linha" }, h("span", { class: "agenda-dia-txt" }, new Date(p.agendar_para).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" })), cartao(p))))))) 
+        : h("div", { class: "painel vazio" }, icone("calendario"), h("h3", {}, "Nenhuma postagem ainda"), h("p", {}, "Agende a semana inteira de uma vez: feed, carrossel, Reels e story."),
+            h("button", { class: "btn primario", type: "button", onclick: () => abrir(null) }, icone("mais"), "Nova postagem")));
+      void agora;
+    }
+  }
+  el.replaceChildren(h("div", { class: "conteudo" },
+    h("div", { class: "barra-ferramentas agenda-barra" }, seletor, abas, navSemana,
+      h("button", { class: "btn primario", type: "button", style: "margin-left:auto", onclick: () => abrir(null) }, icone("mais"), "Nova postagem")),
+    h("p", { class: "dica", style: "margin:0" }, "O Samps Flow publica sozinho na hora marcada, mesmo com o painel fechado. Quando o post sai, a automação escolhida passa a valer nele."),
+    corpo));
+  pintar();
+  // Ao vivo: quando o robô publica, o cartão muda sozinho
+  ouvintesRealtime.add((tabela) => { if (tabela === "posts_agendados" && corpo.isConnected) { clearTimeout(telaAgendamento._t); telaAgendamento._t = setTimeout(recarregar, 800); } });
+}
+
+function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
+  const editando = !!post?.id, travado = post && ["publicando", "publicado"].includes(post.status);
+  const p = post ? { ...post, midias: [...(post.midias || [])] } : { conta_id: filtro || igs[0].id, tipo: "feed", legenda: "", midias: [], automacao_id: null, compartilhar_feed: true,
+    agendar_para: (quando || (() => { const d = new Date(); d.setHours(d.getHours() + 1, 0, 0, 0); return d; })()).toISOString() };
+  let agora = false;
+  const extras = new Set(); // outros perfis para publicar a mesma postagem
+  const novos = new Map();  // url de prévia -> arquivo ainda não enviado
+  const fechar = () => { veu.remove(); document.removeEventListener("keydown", esc); novos.forEach((_, u) => URL.revokeObjectURL(u)); };
+  const esc = (e) => { if (e.key === "Escape") fechar(); };
+  const esquerda = h("div", { class: "grade", style: "gap:var(--e3);min-width:0" });
+  const previa = h("div", { class: "post-previa" });
+  const btn = h("button", { class: "btn primario", type: "submit" });
+  const regras = () => ({ feed: [1, 1, ["imagem"]], carrossel: [2, 10, ["imagem", "video"]], reels: [1, 1, ["video"]], story: [1, 1, ["imagem", "video"]] })[p.tipo];
+  const entrada = h("input", { type: "file", hidden: true, multiple: true, onchange: (e) => { adicionar([...e.target.files]); e.target.value = ""; } });
+
+  async function adicionar(arquivos) {
+    const [, max, aceita] = regras();
+    for (const f of arquivos) {
+      const tipo = f.type.startsWith("video/") ? "video" : f.type.startsWith("image/") ? "imagem" : null;
+      if (!tipo || !aceita.includes(tipo)) { toast(p.tipo === "reels" ? "Reels precisa de um vídeo." : p.tipo === "feed" ? "No feed vai uma imagem. Para vídeo, escolha Reels." : "Arquivo não aceito.", "erro"); continue; }
+      if (tipo === "video" && !/^video\/(mp4|quicktime)$/.test(f.type)) { toast("Use vídeo MP4 ou MOV.", "erro"); continue; }
+      if (tipo === "video" && f.size > LIMITE_VIDEO) { toast("Vídeo maior que 50 MB. Comprima antes de enviar.", "erro"); continue; }
+      if (max === 1) { p.midias.forEach((m) => novos.has(m.url) && (URL.revokeObjectURL(m.url), novos.delete(m.url))); p.midias = []; }
+      if (p.midias.length >= max) { toast(`No máximo ${max} arquivos.`, "erro"); break; }
+      const url = URL.createObjectURL(f); novos.set(url, f); p.midias.push({ url, tipo });
+    }
+    pintar();
+  }
+
+  function pintar() {
+    const [min, max] = regras();
+    const conta = igs.find((c) => c.id === p.conta_id);
+    btn.textContent = travado ? "Fechar" : agora ? "Publicar agora" : editando ? "Salvar alterações" : "Agendar";
+    entrada.accept = { feed: "image/*", carrossel: "image/*,video/mp4,video/quicktime", reels: "video/mp4,video/quicktime", story: "image/*,video/mp4,video/quicktime" }[p.tipo];
+    const tipos = h("div", { class: "seg", role: "group", "aria-label": "Tipo de postagem" }, Object.entries(TIPOS_POST).map(([k, [t, ic]]) =>
+      h("button", { type: "button", disabled: travado ? true : false, "aria-pressed": String(p.tipo === k), onclick: () => {
+        p.tipo = k; const [, mx, ac] = regras(); p.midias = p.midias.filter((m) => ac.includes(m.tipo)).slice(0, mx); pintar(); } }, icone(ic), " ", t)));
+    const zona = h("div", { class: "post-midias" },
+      p.midias.map((m, i) => h("figure", { class: "post-mini" }, m.tipo === "video" ? h("video", { src: m.url, muted: true, playsinline: true, preload: "metadata" }) : h("img", { src: m.url, alt: "" }),
+        travado ? null : h("button", { class: "btn peq icone", type: "button", "aria-label": "Tirar arquivo", onclick: () => { if (novos.has(m.url)) { URL.revokeObjectURL(m.url); novos.delete(m.url); } p.midias.splice(i, 1); pintar(); } }, icone("x")))),
+      !travado && p.midias.length < max ? h("button", { class: "post-add", type: "button", onclick: () => entrada.click(),
+        ondragover: (e) => e.preventDefault(), ondrop: (e) => { e.preventDefault(); adicionar([...e.dataTransfer.files]); } },
+        icone("mais"), h("span", {}, p.midias.length ? "Adicionar" : { feed: "Escolher imagem", carrossel: "Escolher fotos ou vídeos", reels: "Escolher vídeo", story: "Escolher foto ou vídeo" }[p.tipo]),
+        h("small", {}, { feed: "JPG ou PNG, de 4:5 a 1.91:1", carrossel: "2 a 10 arquivos", reels: "MP4 ou MOV 9:16, até 50 MB", story: "9:16, vídeo até 60 s" }[p.tipo])) : null);
+    const legendaCont = h("span", { class: "dica" });
+    const contar = () => { const n = (p.legenda || "").length, tags = ((p.legenda || "").match(/#[\p{L}\p{N}_]+/gu) || []).length; legendaCont.textContent = `${n}/2.200 · ${tags}/30 hashtags`; legendaCont.style.color = n > 2200 || tags > 30 ? "var(--erro)" : ""; };
+    contar();
+    esquerda.replaceChildren(...[
+      h("label", { class: "campo" }, "Perfil", h("select", { class: "input", disabled: travado || editando ? true : false, onchange: (e) => { p.conta_id = e.target.value; extras.delete(p.conta_id); pintar(); } },
+        igs.map((c) => h("option", { value: c.id, selected: c.id === p.conta_id ? true : false }, "@" + (c.username || c.nome))))),
+      h("div", { class: "campo" }, "Tipo", tipos),
+      !editando && igs.length > 1 ? h("div", { class: "campo" }, "Publicar também em", h("div", { class: "perfis-lista" }, igs.filter((c) => c.id !== p.conta_id).map((c) => h("label", { class: "chip-perfil" },
+        h("input", { type: "checkbox", checked: extras.has(c.id), onchange: (e) => e.target.checked ? extras.add(c.id) : extras.delete(c.id) }), h("span", {}, "@" + (c.username || c.nome)))))) : null,
+      h("div", { class: "campo" }, p.tipo === "carrossel" ? `Arquivos (${p.midias.length}/${max})` : "Arquivo", zona, entrada),
+      p.tipo === "story" ? h("div", { class: "aviso-convite", style: "align-items:flex-start" }, icone("link"), h("p", { style: "margin:0" },
+        "O Instagram não deixa sistemas de fora colocarem a figurinha de link no story. Dica: escreva no story \"responda LINK\" e crie uma automação de resposta ao story que manda o link no direct.")) : null,
+      p.tipo === "story" ? null : h("label", { class: "campo" }, "Legenda", h("textarea", { class: "input", rows: 5, maxlength: 2200, disabled: travado ? true : false, value: p.legenda || "",
+        placeholder: "Escreva a legenda. Dica: \"Comenta EU QUERO que te mando no direct\" combina com uma automação.", oninput: (e) => { p.legenda = e.target.value; contar(); pintarPrevia(); } }), legendaCont),
+      p.tipo === "reels" ? h("label", { class: "chave" }, h("input", { type: "checkbox", checked: p.compartilhar_feed !== false, disabled: travado ? true : false, onchange: (e) => (p.compartilhar_feed = e.target.checked) }), h("span", { class: "trilho" }), "Mostrar também no feed") : null,
+      p.tipo === "story" ? null : h("label", { class: "campo" }, "Automação quando o post sair",
+        h("select", { class: "input", disabled: travado ? true : false, onchange: (e) => (p.automacao_id = e.target.value || null) },
+          h("option", { value: "" }, "Nenhuma"), autos.filter((a) => !a.conta_id || a.conta_id === p.conta_id).map((a) => h("option", { value: a.id, selected: a.id === p.automacao_id ? true : false }, a.nome + (a.ativa ? "" : " (desligada)")))),
+        h("span", { class: "dica" }, autos.length ? "A automação passa a valer neste post e é ligada sozinha." : h("span", {}, "Nenhuma automação de comentário ainda. ", h("a", { href: "#automacoes" }, "Criar automação")))),
+      travado ? null : h("div", { class: "campo" }, "Quando",
+        h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" },
+          h("div", { class: "seg", role: "group", "aria-label": "Quando publicar" }, [[false, "Agendar"], [true, "Publicar agora"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(agora === v), onclick: () => { agora = v; pintar(); } }, t))),
+          agora ? null : h("input", { class: "input", type: "datetime-local", style: "width:auto", required: true, value: paraInputData(p.agendar_para), min: paraInputData(new Date()),
+            onchange: (e) => { if (e.target.value) p.agendar_para = new Date(e.target.value).toISOString(); } }))),
+      post?.erro ? h("p", { class: "dica", style: "color:var(--erro);margin:0" }, icone("alerta"), " ", post.erro) : null,
+      post?.permalink ? h("a", { class: "btn", href: post.permalink, target: "_blank", rel: "noopener" }, icone("instagram"), "Ver no Instagram") : null,
+      conta && conta.status !== "ativa" ? h("p", { class: "dica", style: "color:var(--erro);margin:0" }, "Este Instagram precisa ser reconectado em Canais antes de publicar.") : null].filter(Boolean));
+    pintarPrevia();
+    void min;
+  }
+  function pintarPrevia() {
+    const conta = igs.find((c) => c.id === p.conta_id);
+    const m = p.midias[0];
+    const midia = m ? (m.tipo === "video" ? h("video", { src: m.url, muted: true, autoplay: true, loop: true, playsinline: true }) : h("img", { src: m.url, alt: "Prévia" })) : h("div", { class: "post-previa-vazia" }, icone(TIPOS_POST[p.tipo][1]), "Prévia");
+    previa.className = "post-previa " + (p.tipo === "story" || p.tipo === "reels" ? "vertical" : "");
+    previa.replaceChildren(...[h("div", { class: "post-previa-topo" }, h("span", { class: "avatar mini" }, conta?.avatar_url ? h("img", { src: conta.avatar_url, alt: "" }) : iniciais(conta?.username)), h("b", {}, conta?.username || "perfil")),
+      h("div", { class: "post-previa-midia" }, midia, p.midias.length > 1 ? h("span", { class: "agenda-qtd" }, `1/${p.midias.length}`) : null),
+      p.tipo === "story" ? null : h("p", { class: "post-previa-legenda" }, h("b", {}, (conta?.username || "perfil") + " "), (p.legenda || "").slice(0, 180) + ((p.legenda || "").length > 180 ? "… mais" : ""))].filter(Boolean));
+  }
+
+  const form = h("form", { class: "caixa-post", onsubmit: async (e) => {
+    e.preventDefault();
+    if (travado) return fechar();
+    const [min] = regras();
+    if (p.midias.length < min) return toast(p.tipo === "carrossel" ? "O carrossel precisa de pelo menos 2 arquivos." : "Escolha o arquivo da postagem.", "erro");
+    if ((p.legenda || "").length > 2200 || ((p.legenda || "").match(/#[\p{L}\p{N}_]+/gu) || []).length > 30) return toast("A legenda passou do limite do Instagram.", "erro");
+    if (!agora && new Date(p.agendar_para).getTime() < Date.now() - 60_000) return toast("Escolha um horário no futuro.", "erro");
+    btn.disabled = true;
+    try {
+      // Sobe os arquivos novos (imagem vira JPEG; a Meta baixa por link público)
+      const midias = [];
+      for (let i = 0; i < p.midias.length; i++) {
+        const m = p.midias[i];
+        if (!novos.has(m.url)) { midias.push(m); continue; }
+        btn.textContent = `Enviando ${i + 1} de ${p.midias.length}…`;
+        const f = novos.get(m.url);
+        const blob = m.tipo === "imagem" ? await prepararImagem(f, p.tipo) : f;
+        const ext = m.tipo === "imagem" ? "jpg" : (f.type === "video/quicktime" ? "mov" : "mp4");
+        midias.push({ url: await API.enviarMidia(estado.ws.id, blob, ext, m.tipo === "imagem" ? "image/jpeg" : f.type), tipo: m.tipo });
+      }
+      btn.textContent = "Salvando…";
+      const base = { workspace_id: estado.ws.id, tipo: p.tipo, legenda: p.tipo === "story" ? "" : (p.legenda || ""), midias, automacao_id: p.tipo === "story" ? null : (p.automacao_id || null),
+        compartilhar_feed: p.compartilhar_feed !== false, agendar_para: agora ? new Date().toISOString() : p.agendar_para, status: "agendado", erro: null };
+      const salvos = [];
+      if (editando) salvos.push(await API.salvarAgendado({ ...base, id: post.id, conta_id: post.conta_id }));
+      else for (const cid of [p.conta_id, ...extras]) salvos.push(await API.salvarAgendado({ ...base, conta_id: cid, automacao_id: cid === p.conta_id ? base.automacao_id : null }));
+      if (agora) {
+        btn.textContent = "Publicando…";
+        const r = await Promise.allSettled(salvos.map((s) => API.publicarAgora(s.id)));
+        const falhas = r.filter((x) => x.status === "rejected" || x.value?.estado === "erro");
+        toast(falhas.length ? (falhas[0].reason?.message || falhas[0].value?.erro || "Não deu para publicar.") : r.some((x) => x.value?.estado === "processando") ? "Vídeo enviado. O Instagram está processando e publica em instantes." : "Publicado no Instagram.", falhas.length ? "erro" : undefined);
+      } else toast(salvos.length > 1 ? `Agendado em ${salvos.length} perfis.` : `Agendado para ${fmtDataHora(base.agendar_para)}.`);
+      fechar(); aoSalvar?.();
+    } catch (er) { toast(er.message, "erro"); btn.disabled = false; pintar(); }
+  } },
+    h("div", { class: "caixa-post-cab" }, h("h2", { id: "tit-post" }, travado ? (post.status === "publicado" ? "Postagem publicada" : "Publicando…") : editando ? "Editar postagem" : "Nova postagem"),
+      h("button", { class: "btn peq icone fantasma", type: "button", "aria-label": "Fechar", onclick: fechar }, icone("x"))),
+    h("div", { class: "caixa-post-corpo" }, esquerda, previa),
+    h("div", { class: "caixa-post-rodape" },
+      editando && !travado ? h("button", { class: "btn perigo", type: "button", onclick: async () => {
+        if (!confirm("Excluir esta postagem agendada?")) return;
+        try { await API.removerAgendado(post.id); toast("Postagem excluída."); fechar(); aoSalvar?.(); } catch (er) { toast(er.message, "erro"); }
+      } }, icone("lixo"), "Excluir") : null,
+      post?.status === "publicado" && editando ? null : null,
+      h("button", { class: "btn fantasma", type: "button", style: "margin-left:auto", onclick: fechar }, "Cancelar"), btn));
+  const veu = h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "tit-post", onmousedown: (e) => { if (e.target === veu) fechar(); } }, form);
+  document.addEventListener("keydown", esc);
+  document.body.append(veu);
+  pintar();
 }
 
 let modelosLiberados = null; // modelos que a chave da OpenAI do Supabase pode usar (null = ainda não sabe)
