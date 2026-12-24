@@ -522,6 +522,7 @@ tr.linha-clicavel{cursor:pointer}tr.linha-clicavel:hover td,tr.linha-clicavel:fo
 .chip-perfil{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--linha);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
 .chip-perfil small{color:var(--tinta-3)}
 .chip-perfil:has(input:checked){border-color:var(--primaria);background:var(--primaria-clara)}
+.chip-perfil.desligado{opacity:.55;cursor:not-allowed}
 @media(min-width:1100px){.ia-grade{grid-template-columns:1.2fr 1fr}}
 .playground{display:flex;flex-direction:column;height:620px}
 .playground .msgs{background:var(--superficie-2)}
@@ -1324,6 +1325,13 @@ function criarApiReal() {
       return ok(await q);
     },
     async sincronizarStories(ws) { const { data, error } = await sb.functions.invoke("samps-flow-publicar", { body: { acao: "stories", workspace_id: ws } }); if (error) throw error; return data; },
+    // Opções da conta no TikTok antes de publicar (quem pode ver, comentários, Duet, Stitch, tempo máximo)
+    async tiktokInfo(contaId) {
+      const { data, error } = await sb.functions.invoke("samps-flow-publicar", { body: { acao: "tiktok_info", id: contaId } });
+      if (error) { let msg = error.message; try { msg = (await error.context.json()).erro || msg; } catch (_) {} throw new Error(msg); }
+      if (data?.erro) throw new Error(data.erro);
+      return data;
+    },
     async sincronizarPosts(ws, contaId) { return fn("sincronizar-posts", { workspace_id: ws, conta_id: contaId || undefined }); },
     async contasEncontradas(idEscolha) { return fn("escolher-contas", { id: idEscolha }); },
     async confirmarContas(idEscolha, paginas) { return fn("escolher-contas", { id: idEscolha, paginas }); },
@@ -1626,6 +1634,7 @@ function criarApiDemo() {
     async participantes() { await espera(); return [{ id: "c1", nome: "Juliana Prado", username: "ju.prado" }, { id: "c2", nome: "Carol Freitas", username: "carol.ff" }, { id: "c3", nome: "Rafael Souza", username: "rafa.souza" }]; },
     async posts(_, contaId) { await espera(); return postsDemo.filter((x) => x.tipo !== "STORY" && (!contaId || x.conta_id === contaId)); },
     async sincronizarStories() { await espera(); return { stories: 0 }; },
+    async tiktokInfo() { await espera(); return { nome: "Bella Pele", username: "bellapele.tiktok", opcoes: ["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "SELF_ONLY"], sem_comentario: false, sem_duet: false, sem_stitch: true, max_seg: 600 }; },
     async postsEntre(_, contaId, de, ate) { await espera(); return postsDemo.filter((x) => (!contaId || x.conta_id === contaId) && x.publicado_em >= de && x.publicado_em < ate); },
     async sincronizarPosts() { await espera(); postsDemo.forEach((x) => (x.sincronizado_em = new Date().toISOString())); return { resultado: [{ conta: "studiobellapele", posts: postsDemo.length }] }; },
     async personas() { await espera(); return personas; },
@@ -1635,7 +1644,7 @@ function criarApiDemo() {
     async salvarAgendado(p) { await espera(); if (p.id) { Object.assign(agendadosDemo.find((x) => x.id === p.id), p); return p; } const n = { ...p, id: id(), criado_em: new Date().toISOString() }; agendadosDemo.push(n); return n; },
     async removerAgendado(pid) { agendadosDemo.splice(agendadosDemo.findIndex((x) => x.id === pid), 1); },
     async enviarMidia(_, blob) { await espera(); return URL.createObjectURL(blob); },
-    async publicarAgora(pid) { await espera(); const x = agendadosDemo.find((y) => y.id === pid); Object.assign(x, { status: "publicado", publicado_em: new Date().toISOString(), permalink: "https://www.instagram.com/" }); return { id: pid, estado: "publicado" }; },
+    async publicarAgora(pid) { await espera(); const x = agendadosDemo.find((y) => y.id === pid); Object.assign(x, { status: "publicado", publicado_em: new Date().toISOString(), permalink: x.tipo === "tiktok" ? "https://www.tiktok.com/" : "https://www.instagram.com/" }); return { id: pid, estado: "publicado" }; },
     async testarIA(_, hist) {
       await espera(900);
       const t = (hist.at(-1)?.texto || "").toLowerCase();
@@ -3744,7 +3753,13 @@ async function aplicarPerfis(personaId, perfis) {
    Tela: Agendamento de postagens (feed, carrossel, Reels e story)
    O robô samps-flow-publicar publica na hora marcada e liga a automação ao post.
    ===================================================================== */
-const TIPOS_POST = { feed: ["Feed", "imagem"], carrossel: ["Carrossel", "camadas"], reels: ["Reels", "video"], story: ["Story", "relogio"] };
+const TIPOS_POST = { feed: ["Feed", "imagem"], carrossel: ["Carrossel", "camadas"], reels: ["Reels", "video"], story: ["Story", "relogio"], tiktok: ["TikTok", "tiktok"] };
+const TIPOS_IG = ["feed", "carrossel", "reels", "story"];
+// Quem pode ver no TikTok (os valores vêm da própria conta, pela API do TikTok)
+const PRIVACIDADE_TT = { PUBLIC_TO_EVERYONE: "Todo mundo", MUTUAL_FOLLOW_FRIENDS: "Amigos (quem vocês se seguem)", FOLLOWER_OF_CREATOR: "Seguidores", SELF_ONLY: "Só eu" };
+const nomePerfilAg = (c) => c ? (c.plataforma === "tiktok" ? "TikTok · @" : "@") + (c.username || c.nome) : "perfil removido";
+// Duração do vídeo escolhido (para conferir o tempo máximo da conta do TikTok)
+const duracaoVideo = (url) => new Promise((ok) => { const v = document.createElement("video"); v.preload = "metadata"; v.onloadedmetadata = () => ok(v.duration || 0); v.onerror = () => ok(0); v.src = url; });
 const STATUS_POST = { agendado: ["Agendado", ""], publicando: ["Publicando", "ia"], publicado: ["Publicado", "ok"], erro: ["Com erro", "erro"], cancelado: ["Cancelado", ""], rascunho: ["Rascunho", ""] };
 const LIMITE_VIDEO = 50 * 1024 * 1024;
 const dia0 = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -3774,31 +3789,33 @@ async function telaAgendamento(el) {
     estado.contas = await API.contas(estado.ws.id);
     [posts, autos] = await Promise.all([API.agendados(estado.ws.id), API.automacoes(estado.ws.id).catch(() => [])]);
   } catch (e) { return falhou(el, e, () => telaAgendamento(el)); }
-  const igs = estado.contas.filter((c) => c.plataforma === "instagram");
+  // Perfis que dá para agendar: Instagram (feed, carrossel, Reels, story) e TikTok (vídeo)
+  const igs = estado.contas.filter((c) => c.plataforma === "instagram" || c.plataforma === "tiktok");
+  const ehTT = (id) => igs.find((c) => c.id === id)?.plataforma === "tiktok";
   // O que a conta já postou no Instagram (inclusive fora do Samps Flow) entra no calendário
   const TIPO_INSTA = { CAROUSEL_ALBUM: "carrossel", VIDEO: "reels", REELS: "reels", IMAGE: "feed", STORY: "story" };
-  const doInsta = (x) => ({ _postado: true, id: "ig-" + x.id, conta_id: x.conta_id, tipo: TIPO_INSTA[x.tipo] || "feed", legenda: x.legenda || "", status: "publicado",
+  const doInsta = (x) => ({ _postado: true, id: "ig-" + x.id, conta_id: x.conta_id, tipo: ehTT(x.conta_id) ? "tiktok" : TIPO_INSTA[x.tipo] || "feed", legenda: x.legenda || "", status: "publicado",
     agendar_para: x.publicado_em, publicado_em: x.publicado_em, permalink: x.permalink, media_id: String(x.external_id), midias: [{ url: x.thumbnail_url || x.media_url, tipo: "imagem" }] });
   const juntar = () => {
     const ids = new Set(posts.map((p) => p.media_id).filter(Boolean));
     return [...posts, ...noInsta.filter((x) => x.publicado_em && igs.some((c) => c.id === x.conta_id) && !ids.has(String(x.external_id))).map(doInsta)];
   };
   if (!igs.length) {
-    return el.replaceChildren(h("div", { class: "conteudo" }, h("div", { class: "painel vazio" }, icone("calendario"), h("h3", {}, "Conecte um Instagram para agendar"),
-      h("p", {}, "Depois de conectar, você agenda feed, carrossel, Reels e story de cada perfil, e escolhe a automação que começa a valer quando o post sair."),
+    return el.replaceChildren(h("div", { class: "conteudo" }, h("div", { class: "painel vazio" }, icone("calendario"), h("h3", {}, "Conecte um Instagram ou TikTok para agendar"),
+      h("p", {}, "Depois de conectar, você agenda feed, carrossel, Reels e story de cada Instagram, vídeos de cada TikTok, e escolhe a automação que começa a valer quando o post sair."),
       h("button", { class: "btn primario", onclick: (e) => conectarInstagram(e.currentTarget) }, icone("instagram"), "Conectar Instagram"))));
   }
   const perfil = perfilAtivo();
   let filtro = perfil && igs.some((c) => c.id === perfil.id) ? perfil.id : "";
   let visao = localStorage.getItem("samps-agenda-visao") || "semana", semana = inicioSemana(new Date());
-  const nomeConta = (id) => { const c = igs.find((x) => x.id === id); return c ? "@" + (c.username || c.nome) : "perfil removido"; };
+  const nomeConta = (id) => nomePerfilAg(igs.find((x) => x.id === id));
   const corpo = h("div", { "aria-live": "polite" });
   const tituloSemana = h("strong", { class: "agenda-titulo" });
 
   // Mesmo perfil do menu lateral: trocar aqui troca lá (e em Automações, Postagens e Inbox), e vice-versa
   const seletor = h("select", { class: "input", "aria-label": "Perfil", style: "width:auto;min-width:180px", onchange: (e) => { filtro = e.target.value; escolherPerfil(filtro || null); renderApp(); } },
     igs.length > 1 ? h("option", { value: "" }, "Todos os perfis") : null,
-    igs.map((c) => h("option", { value: c.id, selected: c.id === filtro ? true : false }, "@" + (c.username || c.nome))));
+    igs.map((c) => h("option", { value: c.id, selected: c.id === filtro ? true : false }, nomePerfilAg(c))));
   const abas = h("div", { class: "seg", role: "group", "aria-label": "Visualização" });
   const navSemana = h("div", { class: "agenda-nav" },
     h("button", { class: "btn peq icone", type: "button", "aria-label": "Semana anterior", onclick: () => { semana.setDate(semana.getDate() - 7); pintar(); } }, icone("voltar")),
@@ -3822,7 +3839,8 @@ async function telaAgendamento(el) {
   const chaveSync = "samps-sync-agenda-" + estado.ws.id;
   if (!DEMO && Date.now() - Number(sessionStorage.getItem(chaveSync) || 0) > 180_000) {
     sessionStorage.setItem(chaveSync, String(Date.now()));
-    Promise.allSettled([API.sincronizarPosts(estado.ws.id, null), API.sincronizarStories(estado.ws.id)]).then(() => corpo.isConnected && recarregar());
+    Promise.allSettled([API.sincronizarPosts(estado.ws.id, null), API.sincronizarStories(estado.ws.id),
+      ...igs.filter((c) => c.plataforma === "tiktok").map((c) => API.sincronizarVideosTikTok(c.id))]).then(() => corpo.isConnected && recarregar());
   }
   const abrir = (p, quando) => modalPostagem({ post: p, quando, igs, autos, filtro, aoSalvar: recarregar });
 
@@ -3830,7 +3848,7 @@ async function telaAgendamento(el) {
     const m = p.midias?.[0];
     const auto = p.automacao_id ? autos.find((a) => a.id === p.automacao_id) : null;
     const capa = m ? (m.tipo === "video" ? h("video", { src: m.url, muted: true, preload: "metadata", playsinline: true }) : h("img", { src: m.url, alt: "", loading: "lazy" })) : icone(TIPOS_POST[p.tipo]?.[1] || "imagem");
-    const [rot, cls] = p._postado ? ["No Instagram", "ok"] : STATUS_POST[p.status] || [p.status, ""];
+    const [rot, cls] = p._postado ? [ehTT(p.conta_id) ? "No TikTok" : "No Instagram", "ok"] : STATUS_POST[p.status] || [p.status, ""];
     const attrs = p._postado ? { class: "agenda-card st-publicado st-insta", href: p.permalink || "#", target: "_blank", rel: "noopener noreferrer", title: (p.legenda || "").slice(0, 200) }
       : { class: "agenda-card st-" + p.status, type: "button", title: p.erro || p.legenda || "", onclick: () => abrir(p) };
     return h(p._postado ? "a" : "button", attrs,
@@ -3871,7 +3889,7 @@ async function telaAgendamento(el) {
       corpo.replaceChildren(grupos.length ? h("div", { class: "grade", style: "gap:var(--e4)" }, grupos.map(([t, l]) => h("section", {},
         h("h3", { class: "tit-secao", style: "font-size:15px;margin-bottom:var(--e2)" }, t, h("span", { class: "dica", style: "margin-left:8px" }, String(l.length))),
         h("div", { class: "agenda-lista" }, l.map((p) => h("div", { class: "agenda-linha" }, h("span", { class: "agenda-dia-txt" }, new Date(p.agendar_para).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" })), cartao(p))))))) 
-        : h("div", { class: "painel vazio" }, icone("calendario"), h("h3", {}, "Nenhuma postagem ainda"), h("p", {}, "Agende a semana inteira de uma vez: feed, carrossel, Reels e story."),
+        : h("div", { class: "painel vazio" }, icone("calendario"), h("h3", {}, "Nenhuma postagem ainda"), h("p", {}, "Agende a semana inteira de uma vez: feed, carrossel, Reels, story e vídeos do TikTok."),
             h("button", { class: "btn primario", type: "button", onclick: () => abrir(null) }, icone("mais"), "Nova postagem")));
       void agora;
     }
@@ -3879,7 +3897,7 @@ async function telaAgendamento(el) {
   el.replaceChildren(h("div", { class: "conteudo" },
     h("div", { class: "barra-ferramentas agenda-barra" }, seletor, abas, navSemana,
       h("button", { class: "btn primario", type: "button", style: "margin-left:auto", onclick: () => abrir(null) }, icone("mais"), "Nova postagem")),
-    h("p", { class: "dica", style: "margin:0" }, "O Samps Flow publica sozinho na hora marcada, mesmo com o painel fechado. Os dias anteriores mostram tudo o que o perfil postou no Instagram."),
+    h("p", { class: "dica", style: "margin:0" }, "O Samps Flow publica sozinho na hora marcada, mesmo com o painel fechado. Os dias anteriores mostram tudo o que o perfil postou no Instagram e no TikTok."),
     corpo));
   pintar();
   // Ao vivo: quando o robô publica, o cartão muda sozinho
@@ -3917,7 +3935,7 @@ const linkValido = (u) => { try { const x = new URL(u); return x.protocol === "h
 
 function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
   const editando = !!post?.id, travado = post && ["publicando", "publicado"].includes(post.status);
-  const p = post ? { ...post, midias: (post.midias || []).map((m) => ({ ...m })), extras: { ...(post.extras || {}) } } : { conta_id: filtro || igs[0].id, tipo: "feed", legenda: "", midias: [], automacao_id: null, compartilhar_feed: true, extras: {},
+  const p = post ? { ...post, midias: (post.midias || []).map((m) => ({ ...m })), extras: { ...(post.extras || {}) } } : { conta_id: filtro || igs[0].id, tipo: igs.find((c) => c.id === (filtro || igs[0].id))?.plataforma === "tiktok" ? "tiktok" : "feed", legenda: "", midias: [], automacao_id: null, compartilhar_feed: true, extras: {},
     agendar_para: (quando || (() => { const d = new Date(); d.setHours(d.getHours() + 1, 0, 0, 0); return d; })()).toISOString() };
   // Botão com link do story (fica em extras.botao) e automação nova criada aqui mesmo
   // Botão com link: cada story (cada arquivo) tem o seu, ou nenhum. Fica em midias[i].botao enquanto edita e
@@ -3931,6 +3949,17 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
   let botao = botaoDe(p.midias[0]);
   const nova = { palavras: "", publica: true, dm: "Oi {{primeiro_nome}}! Aqui está o que você pediu:", botaoTexto: "Abrir o link", botaoLink: "" };
   let agora = false, idx = 0;
+  const plat = () => igs.find((c) => c.id === p.conta_id)?.plataforma || "instagram";
+  // TikTok: o que a conta permite (vem da API do TikTok) e as escolhas desta postagem (extras.tiktok)
+  const infoTT = new Map(); // conta_id -> { carregando | erro | dados }
+  const tt = { privacidade: "", sem_comentario: false, sem_duet: false, sem_stitch: false, comercial: false, marca_propria: false, marca_parceria: false, ia: false, ...(p.extras.tiktok || {}) };
+  if (tt.marca_propria || tt.marca_parceria) tt.comercial = true;
+  function carregarInfoTT(cid) {
+    if (infoTT.has(cid) && !infoTT.get(cid).erro) return;
+    infoTT.set(cid, { carregando: true });
+    API.tiktokInfo(cid).then((d) => infoTT.set(cid, { dados: d }), (e) => infoTT.set(cid, { erro: e.message || "Não deu para ler a conta do TikTok." }))
+      .then(() => { if (veu.isConnected && p.conta_id === cid) pintar(); });
+  }
   const extras = new Set(); // outros perfis para publicar a mesma postagem
   const novos = new Map();  // url de prévia -> arquivo ainda não enviado
   const fechar = () => { veu.remove(); document.removeEventListener("keydown", esc); novos.forEach((_, u) => URL.revokeObjectURL(u)); };
@@ -3939,7 +3968,7 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
   const previa = h("div", { class: "post-previa" });
   const btn = h("button", { class: "btn primario", type: "submit" });
   // Feed com mais de uma imagem vira carrossel; story com várias vira uma sequência de stories (um por arquivo)
-  const regras = () => ({ feed: [1, 10, ["imagem"]], carrossel: [2, 10, ["imagem", "video"]], reels: [1, 1, ["video"]], story: [1, editando ? 1 : 10, ["imagem", "video"]] })[p.tipo];
+  const regras = () => ({ feed: [1, 10, ["imagem"]], carrossel: [2, 10, ["imagem", "video"]], reels: [1, 1, ["video"]], story: [1, editando ? 1 : 10, ["imagem", "video"]], tiktok: [1, 1, ["video"]] })[p.tipo];
   let arrastando = -1;
   const mover = (de, para) => { if (para < 0 || para >= p.midias.length || de === para) return; const [m] = p.midias.splice(de, 1); p.midias.splice(para, 0, m); idx = para; pintar(); };
   const entrada = h("input", { type: "file", hidden: true, multiple: true, onchange: (e) => { adicionar([...e.target.files]); e.target.value = ""; } });
@@ -3949,7 +3978,7 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
     const [, max, aceita] = regras();
     for (const f of arquivos) {
       const tipo = f.type.startsWith("video/") ? "video" : f.type.startsWith("image/") ? "imagem" : null;
-      if (!tipo || !aceita.includes(tipo)) { toast(p.tipo === "reels" ? "Reels precisa de um vídeo." : p.tipo === "feed" ? "No feed vai uma imagem. Para vídeo, escolha Reels." : "Arquivo não aceito.", "erro"); continue; }
+      if (!tipo || !aceita.includes(tipo)) { toast(p.tipo === "tiktok" ? "No TikTok vai um vídeo (MP4 ou MOV)." : p.tipo === "reels" ? "Reels precisa de um vídeo." : p.tipo === "feed" ? "No feed vai uma imagem. Para vídeo, escolha Reels." : "Arquivo não aceito.", "erro"); continue; }
       if (tipo === "video" && !/^video\/(mp4|quicktime)$/.test(f.type)) { toast("Use vídeo MP4 ou MOV.", "erro"); continue; }
       if (tipo === "video" && f.size > LIMITE_VIDEO) { toast("Vídeo maior que 50 MB. Comprima antes de enviar.", "erro"); continue; }
       if (max === 1) { p.midias.forEach((m) => novos.has(m.url) && (URL.revokeObjectURL(m.url), novos.delete(m.url))); p.midias = []; }
@@ -3977,6 +4006,41 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
           : "O botão é desenhado no story e quem responder o story recebe o link no direct na hora. O Instagram não deixa sistemas de fora colocarem a figurinha de link clicável.")) : null);
   }
 
+  // Campos que o TikTok exige mostrar antes de publicar: conta, quem pode ver (sem valor padrão),
+  // comentários/Duet/Stitch, divulgação de conteúdo comercial e o aviso de concordância.
+  function campoTikTok() {
+    const est = infoTT.get(p.conta_id) || {};
+    if (est.carregando || !infoTT.has(p.conta_id)) return h("div", { class: "bloco-botao-story" }, h("p", { class: "dica", style: "margin:0" }, "Lendo as opções da conta no TikTok…"));
+    if (est.erro) return h("div", { class: "bloco-botao-story" }, h("p", { class: "dica", style: "color:var(--erro);margin:0" }, icone("alerta"), " ", est.erro),
+      h("button", { class: "btn peq", type: "button", onclick: () => { infoTT.delete(p.conta_id); carregarInfoTT(p.conta_id); pintar(); } }, "Tentar de novo"));
+    const d = est.dados, dis = travado ? true : false;
+    const permitir = (chave, rotulo, bloqueado) => h("label", { class: "chip-perfil" + (bloqueado ? " desligado" : "") },
+      h("input", { type: "checkbox", checked: !tt[chave] && !bloqueado, disabled: dis || bloqueado ? true : false, onchange: (e) => (tt[chave] = !e.target.checked) }),
+      h("span", {}, rotulo + (bloqueado ? " (desligado na conta)" : "")));
+    const opcoes = (d.opcoes || []).filter((o) => PRIVACIDADE_TT[o]);
+    if (tt.privacidade && !opcoes.includes(tt.privacidade)) tt.privacidade = "";
+    return h("div", { class: "bloco-botao-story grade", style: "gap:var(--e2)" },
+      h("p", { style: "margin:0;display:flex;align-items:center;gap:8px" }, icone("tiktok"), h("span", {}, "Vai para ", h("b", {}, d.nome || "a conta"), d.username ? ` (@${d.username})` : "")),
+      h("label", { class: "campo" }, "Quem pode ver este vídeo",
+        h("select", { class: "input", required: true, disabled: dis, onchange: (e) => { tt.privacidade = e.target.value; pintar(); } },
+          h("option", { value: "", disabled: true, selected: !tt.privacidade ? true : false }, "Escolha quem pode ver"),
+          opcoes.map((o) => h("option", { value: o, selected: tt.privacidade === o ? true : false, disabled: o === "SELF_ONLY" && tt.marca_parceria ? true : false },
+            PRIVACIDADE_TT[o] + (o === "SELF_ONLY" && tt.marca_parceria ? " (não vale para conteúdo de marca)" : ""))))),
+      h("div", { class: "campo" }, "Deixar as pessoas", h("div", { class: "perfis-lista" },
+        permitir("sem_comentario", "Comentar", d.sem_comentario), permitir("sem_duet", "Fazer Duet", d.sem_duet), permitir("sem_stitch", "Fazer Stitch", d.sem_stitch))),
+      h("label", { class: "chave" }, h("input", { type: "checkbox", checked: tt.comercial, disabled: dis, onchange: (e) => { tt.comercial = e.target.checked; if (!tt.comercial) tt.marca_propria = tt.marca_parceria = false; pintar(); } }),
+        h("span", { class: "trilho" }), "Este vídeo divulga uma marca, produto ou serviço"),
+      tt.comercial ? h("div", { class: "grade", style: "gap:var(--e2);padding-left:var(--e2)" },
+        h("label", { class: "chip-perfil" }, h("input", { type: "checkbox", checked: tt.marca_propria, disabled: dis, onchange: (e) => { tt.marca_propria = e.target.checked; pintar(); } }), h("span", {}, "Sua marca (você divulga o próprio negócio)")),
+        h("label", { class: "chip-perfil" }, h("input", { type: "checkbox", checked: tt.marca_parceria, disabled: dis, onchange: (e) => { tt.marca_parceria = e.target.checked; if (tt.marca_parceria && tt.privacidade === "SELF_ONLY") tt.privacidade = ""; pintar(); } }), h("span", {}, "Conteúdo de marca (parceria paga com outra marca)")),
+        h("p", { class: "dica", style: "margin:0" }, tt.marca_parceria ? "O vídeo vai aparecer como \"Parceria paga\"." : tt.marca_propria ? "O vídeo vai aparecer como \"Conteúdo promocional\"." : "Escolha uma das opções (ou as duas).")) : null,
+      h("label", { class: "chave" }, h("input", { type: "checkbox", checked: tt.ia, disabled: dis, onchange: (e) => (tt.ia = e.target.checked) }), h("span", { class: "trilho" }), "Vídeo feito com IA (o TikTok mostra o aviso)"),
+      h("p", { class: "dica", style: "margin:0" }, "Ao publicar, você concorda com a ",
+        tt.marca_parceria ? [h("a", { href: "https://www.tiktok.com/legal/page/global/bc-policy/en", target: "_blank", rel: "noopener noreferrer" }, "Política de Conteúdo de Marca"), " e a "] : null,
+        h("a", { href: "https://www.tiktok.com/legal/page/global/music-usage-confirmation/en", target: "_blank", rel: "noopener noreferrer" }, "Declaração de Uso de Música"), " do TikTok.",
+        d.max_seg ? ` Esta conta aceita vídeos de até ${d.max_seg >= 60 ? Math.floor(d.max_seg / 60) + " min" : d.max_seg + " s"}.` : "", " Depois de enviado, o TikTok pode levar alguns minutos para mostrar o vídeo."));
+  }
+
   function campoAutomacao() {
     const lista = autosComentario();
     const sel = p.automacao_id === "__nova" ? "__nova" : p.automacao_id || "";
@@ -4000,9 +4064,12 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
     botao = botaoDe(p.midias[idx]);
     const [min, max] = regras();
     const conta = igs.find((c) => c.id === p.conta_id);
+    const ehTikTok = p.tipo === "tiktok";
+    if (ehTikTok) carregarInfoTT(p.conta_id);
     btn.textContent = travado ? "Fechar" : agora ? "Publicar agora" : editando ? "Salvar alterações" : "Agendar";
-    entrada.accept = { feed: "image/*", carrossel: "image/*,video/mp4,video/quicktime", reels: "video/mp4,video/quicktime", story: "image/*,video/mp4,video/quicktime" }[p.tipo];
-    const tipos = h("div", { class: "seg", role: "group", "aria-label": "Tipo de postagem" }, Object.entries(TIPOS_POST).map(([k, [t, ic]]) =>
+    entrada.accept = { feed: "image/*", carrossel: "image/*,video/mp4,video/quicktime", reels: "video/mp4,video/quicktime", story: "image/*,video/mp4,video/quicktime", tiktok: "video/mp4,video/quicktime" }[p.tipo];
+    const tipos = ehTikTok ? h("div", { class: "seg", role: "group", "aria-label": "Tipo de postagem" }, h("button", { type: "button", "aria-pressed": "true" }, icone("tiktok"), " Vídeo no TikTok"))
+      : h("div", { class: "seg", role: "group", "aria-label": "Tipo de postagem" }, TIPOS_IG.map((k) => [k, TIPOS_POST[k]]).map(([k, [t, ic]]) =>
       h("button", { type: "button", disabled: travado ? true : false, "aria-pressed": String(p.tipo === k), onclick: () => {
         p.tipo = k; const [, mx, ac] = regras(); p.midias = p.midias.filter((m) => ac.includes(m.tipo)).slice(0, mx); idx = 0; pintar(); } }, icone(ic), " ", t)));
     const zona = h("div", { class: "post-midias" },
@@ -4019,32 +4086,40 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
         travado ? null : h("button", { class: "btn peq icone", type: "button", "aria-label": "Tirar arquivo", onclick: (e) => { e.stopPropagation(); if (novos.has(m.url)) { URL.revokeObjectURL(m.url); novos.delete(m.url); } p.midias.splice(i, 1); idx = Math.min(idx, Math.max(0, p.midias.length - 1)); pintar(); } }, icone("x")))),
       !travado && p.midias.length < max ? h("button", { class: "post-add", type: "button", onclick: () => entrada.click(),
         ondragover: (e) => e.preventDefault(), ondrop: (e) => { e.preventDefault(); adicionar([...e.dataTransfer.files]); } },
-        icone("mais"), h("span", {}, p.midias.length ? "Adicionar" : { feed: "Escolher imagem", carrossel: "Escolher fotos ou vídeos", reels: "Escolher vídeo", story: "Escolher foto ou vídeo" }[p.tipo]),
-        h("small", {}, { feed: "JPG ou PNG. Mais de uma vira carrossel", carrossel: "2 a 10 arquivos", reels: "MP4 ou MOV 9:16, até 50 MB", story: editando ? "9:16, vídeo até 60 s" : "Até 10, cada um vira um story" }[p.tipo])) : null);
+        icone("mais"), h("span", {}, p.midias.length ? "Adicionar" : { feed: "Escolher imagem", carrossel: "Escolher fotos ou vídeos", reels: "Escolher vídeo", story: "Escolher foto ou vídeo", tiktok: "Escolher vídeo" }[p.tipo]),
+        h("small", {}, { feed: "JPG ou PNG. Mais de uma vira carrossel", carrossel: "2 a 10 arquivos", reels: "MP4 ou MOV 9:16, até 50 MB", story: editando ? "9:16, vídeo até 60 s" : "Até 10, cada um vira um story", tiktok: "MP4 ou MOV 9:16, até 50 MB" }[p.tipo])) : null);
     const legendaCont = h("span", { class: "dica" });
-    const contar = () => { const n = (p.legenda || "").length, tags = ((p.legenda || "").match(/#[\p{L}\p{N}_]+/gu) || []).length; legendaCont.textContent = `${n}/2.200 · ${tags}/30 hashtags`; legendaCont.style.color = n > 2200 || tags > 30 ? "var(--erro)" : ""; };
+    const contar = () => { const n = (p.legenda || "").length, tags = ((p.legenda || "").match(/#[\p{L}\p{N}_]+/gu) || []).length;
+      legendaCont.textContent = ehTikTok ? `${n}/2.200` : `${n}/2.200 · ${tags}/30 hashtags`; legendaCont.style.color = n > 2200 || (!ehTikTok && tags > 30) ? "var(--erro)" : ""; };
     contar();
     esquerda.replaceChildren(...[
-      h("label", { class: "campo" }, "Perfil", h("select", { class: "input", disabled: travado || editando ? true : false, onchange: (e) => { p.conta_id = e.target.value; extras.delete(p.conta_id); if (p.automacao_id && p.automacao_id !== "__nova" && !autosComentario().some((a) => a.id === p.automacao_id)) p.automacao_id = null; pintar(); } },
-        igs.map((c) => h("option", { value: c.id, selected: c.id === p.conta_id ? true : false }, "@" + (c.username || c.nome))))),
+      h("label", { class: "campo" }, "Perfil", h("select", { class: "input", disabled: travado || editando ? true : false, onchange: (e) => {
+          const antes = plat(); p.conta_id = e.target.value; extras.delete(p.conta_id);
+          if (plat() !== antes) { // trocou entre Instagram e TikTok: muda o tipo e o que cabe nele
+            extras.clear(); p.automacao_id = null; p.tipo = plat() === "tiktok" ? "tiktok" : (p.midias.some((m) => m.tipo === "video") ? "reels" : "feed");
+            const [, mx, ac] = regras(); p.midias = p.midias.filter((m) => ac.includes(m.tipo)).slice(0, mx); idx = 0;
+          }
+          if (p.automacao_id && p.automacao_id !== "__nova" && !autosComentario().some((a) => a.id === p.automacao_id)) p.automacao_id = null; pintar(); } },
+        igs.map((c) => h("option", { value: c.id, selected: c.id === p.conta_id ? true : false }, nomePerfilAg(c))))),
       h("div", { class: "campo" }, "Tipo", tipos),
-      !editando && igs.length > 1 ? h("div", { class: "campo" }, "Publicar também em", h("div", { class: "perfis-lista" }, igs.filter((c) => c.id !== p.conta_id).map((c) => h("label", { class: "chip-perfil" },
-        h("input", { type: "checkbox", checked: extras.has(c.id), onchange: (e) => e.target.checked ? extras.add(c.id) : extras.delete(c.id) }), h("span", {}, "@" + (c.username || c.nome)))))) : null,
+      !editando && igs.filter((c) => c.plataforma === plat()).length > 1 ? h("div", { class: "campo" }, "Publicar também em", h("div", { class: "perfis-lista" }, igs.filter((c) => c.id !== p.conta_id && c.plataforma === plat()).map((c) => h("label", { class: "chip-perfil" },
+        h("input", { type: "checkbox", checked: extras.has(c.id), onchange: (e) => e.target.checked ? extras.add(c.id) : extras.delete(c.id) }), h("span", {}, nomePerfilAg(c)))))) : null,
       h("div", { class: "campo" }, max > 1 ? `Arquivos (${p.midias.length}/${max})` : "Arquivo", zona, entrada,
         p.midias.length > 1 && !travado ? h("span", { class: "dica" }, p.tipo === "story" ? `Viram ${p.midias.length} stories, nesta ordem. Arraste ou use as setas para mudar.` : "Arraste ou use as setas para mudar a ordem.") : null),
       p.tipo === "story" ? campoBotaoStory() : null,
       p.tipo === "story" ? null : h("label", { class: "campo" }, "Legenda", h("textarea", { class: "input", rows: 5, maxlength: 2200, disabled: travado ? true : false, value: p.legenda || "",
-        placeholder: "Escreva a legenda. Dica: \"Comenta EU QUERO que te mando no direct\" combina com uma automação.", oninput: (e) => { p.legenda = e.target.value; contar(); pintarPrevia(); } }), legendaCont),
+        placeholder: ehTikTok ? "Escreva a legenda do vídeo. #hashtags e @menções funcionam." : "Escreva a legenda. Dica: \"Comenta EU QUERO que te mando no direct\" combina com uma automação.", oninput: (e) => { p.legenda = e.target.value; contar(); pintarPrevia(); } }), legendaCont),
       p.tipo === "reels" ? h("label", { class: "chave" }, h("input", { type: "checkbox", checked: p.compartilhar_feed !== false, disabled: travado ? true : false, onchange: (e) => (p.compartilhar_feed = e.target.checked) }), h("span", { class: "trilho" }), "Mostrar também no feed") : null,
-      p.tipo === "story" ? null : campoAutomacao(),
+      ehTikTok ? campoTikTok() : null,
+      p.tipo === "story" || ehTikTok ? null : campoAutomacao(),
       travado ? null : h("div", { class: "campo" }, "Quando",
         h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" },
           h("div", { class: "seg", role: "group", "aria-label": "Quando publicar" }, [[false, "Agendar"], [true, "Publicar agora"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(agora === v), onclick: () => { agora = v; pintar(); } }, t))),
           agora ? null : h("input", { class: "input", type: "datetime-local", style: "width:auto", required: true, value: paraInputData(p.agendar_para), min: paraInputData(new Date()),
             onchange: (e) => { if (e.target.value) p.agendar_para = new Date(e.target.value).toISOString(); } }))),
       post?.erro ? h("p", { class: "dica", style: "color:var(--erro);margin:0" }, icone("alerta"), " ", post.erro) : null,
-      post?.permalink ? h("a", { class: "btn", href: post.permalink, target: "_blank", rel: "noopener" }, icone("instagram"), "Ver no Instagram") : null,
-      conta && conta.status !== "ativa" ? h("p", { class: "dica", style: "color:var(--erro);margin:0" }, "Este Instagram precisa ser reconectado em Canais antes de publicar.") : null].filter(Boolean));
+      post?.permalink ? h("a", { class: "btn", href: post.permalink, target: "_blank", rel: "noopener" }, icone(ehTikTok ? "tiktok" : "instagram"), ehTikTok ? "Ver no TikTok" : "Ver no Instagram") : null,
+      conta && conta.status !== "ativa" ? h("p", { class: "dica", style: "color:var(--erro);margin:0" }, (ehTikTok ? "Este TikTok" : "Este Instagram") + " precisa ser reconectado em Canais antes de publicar.") : null].filter(Boolean));
     pintarPrevia();
     void min;
   }
@@ -4056,7 +4131,7 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
     botao = botaoDe(m);
     const midia = m ? (m.tipo === "video" ? h("video", { src: m.url, muted: true, autoplay: true, loop: true, playsinline: true }) : h("img", { src: m.url, alt: "Prévia" })) : h("div", { class: "post-previa-vazia" }, icone(TIPOS_POST[p.tipo][1]), "Prévia");
     const ir = (d) => { idx = (idx + d + n) % n; pintar(); };
-    previa.className = "post-previa " + (p.tipo === "story" || p.tipo === "reels" ? "vertical" : "");
+    previa.className = "post-previa " + (p.tipo === "story" || p.tipo === "reels" || p.tipo === "tiktok" ? "vertical" : "");
     previa.replaceChildren(...[h("div", { class: "post-previa-topo" }, h("span", { class: "avatar mini" }, conta?.avatar_url ? h("img", { src: conta.avatar_url, alt: "" }) : iniciais(conta?.username)), h("b", {}, conta?.username || "perfil")),
       h("div", { class: "post-previa-midia" }, midia,
         n > 1 ? h("span", { class: "agenda-qtd" }, `${idx + 1}/${n}`) : null,
@@ -4113,7 +4188,14 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
     if (travado) return fechar();
     const [min] = regras();
     if (p.midias.length < min) return toast(p.tipo === "carrossel" ? "O carrossel precisa de pelo menos 2 arquivos." : "Escolha o arquivo da postagem.", "erro");
-    if ((p.legenda || "").length > 2200 || ((p.legenda || "").match(/#[\p{L}\p{N}_]+/gu) || []).length > 30) return toast("A legenda passou do limite do Instagram.", "erro");
+    if ((p.legenda || "").length > 2200 || (p.tipo !== "tiktok" && ((p.legenda || "").match(/#[\p{L}\p{N}_]+/gu) || []).length > 30)) return toast(p.tipo === "tiktok" ? "A legenda passou de 2.200 caracteres." : "A legenda passou do limite do Instagram.", "erro");
+    if (p.tipo === "tiktok") {
+      const info = infoTT.get(p.conta_id)?.dados;
+      if (!info) return toast(infoTT.get(p.conta_id)?.erro || "Espere carregar as opções da conta do TikTok.", "erro");
+      if (!tt.privacidade) return toast("Escolha quem pode ver o vídeo no TikTok.", "erro");
+      if (tt.comercial && !tt.marca_propria && !tt.marca_parceria) return toast("Escolha se é a sua marca, conteúdo de marca ou os dois.", "erro");
+      if (info.max_seg) { const dur = await duracaoVideo(p.midias[0].url); if (dur > info.max_seg + 0.5) return toast(`Esta conta do TikTok aceita vídeos de até ${info.max_seg} s. O seu tem ${Math.round(dur)} s.`, "erro"); }
+    }
     if (!agora && new Date(p.agendar_para).getTime() < Date.now() - 60_000) return toast("Escolha um horário no futuro.", "erro");
     const btDe = (m) => p.tipo === "story" && m.botao?.ativo ? m.botao : null;
     const ruim = p.midias.findIndex((m) => btDe(m) && (!m.botao.texto.trim() || !linkValido(m.botao.link)));
@@ -4145,7 +4227,8 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
       btn.textContent = "Salvando…";
       const base = { workspace_id: estado.ws.id, tipo: p.tipo, legenda: p.tipo === "story" ? "" : (p.legenda || ""), midias,
         compartilhar_feed: p.compartilhar_feed !== false, agendar_para: agora ? new Date().toISOString() : p.agendar_para, status: "agendado", erro: null };
-      const extrasDe = (b, autoId, orig) => b ? { botao: { ativo: true, texto: b.texto.trim(), link: b.link, mensagem: b.mensagem || MSG_BOTAO, posicao: b.posicao, escala: b.escala, original: orig, automacao_id: autoId } } : {};
+      const ttSalvo = p.tipo === "tiktok" ? { tiktok: { privacidade: tt.privacidade, sem_comentario: tt.sem_comentario, sem_duet: tt.sem_duet, sem_stitch: tt.sem_stitch, marca_propria: tt.comercial && tt.marca_propria, marca_parceria: tt.comercial && tt.marca_parceria, ia: tt.ia } } : null;
+      const extrasDe = (b, autoId, orig) => ttSalvo ? ttSalvo : b ? { botao: { ativo: true, texto: b.texto.trim(), link: b.link, mensagem: b.mensagem || MSG_BOTAO, posicao: b.posicao, escala: b.escala, original: orig, automacao_id: autoId } } : {};
       // Story: cada arquivo vira um story (1 s de diferença para sair na ordem), com o botão dele ou sem botão
       const partes = p.tipo === "story" ? midias.map((m, i) => ({ midias: [{ url: m.url, tipo: m.tipo }], botao: m.botao, orig: m.original || null, seg: i }))
         : [{ midias: midias.map((m) => ({ url: m.url, tipo: m.tipo })), botao: null, orig: null, seg: 0 }];
@@ -4156,7 +4239,7 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
       let autoNova = null;
       for (const cid of contas) {
         let automacao_id = null;
-        if (p.tipo !== "story" && cid === contas[0]) automacao_id = p.automacao_id === "__nova" ? (autoNova = await autoComentario(cid)) : (p.automacao_id || null);
+        if (p.tipo !== "story" && p.tipo !== "tiktok" && cid === contas[0]) automacao_id = p.automacao_id === "__nova" ? (autoNova = await autoComentario(cid)) : (p.automacao_id || null);
         for (const pt of partes) {
           const autoParte = pt.botao ? await autoStory(cid, editando ? post.extras?.botao?.automacao_id : null, pt.botao) : automacao_id;
           salvos.push(await API.salvarAgendado({ ...base, midias: pt.midias, agendar_para: new Date(quandoBase + pt.seg * 1000).toISOString(), ...(editando ? { id: post.id } : {}), conta_id: cid,
@@ -4169,7 +4252,7 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
         const r = [];
         for (const sv of salvos) r.push(...await Promise.allSettled([API.publicarAgora(sv.id)])); // um de cada vez, para os stories saírem na ordem
         const falhas = r.filter((x) => x.status === "rejected" || x.value?.estado === "erro");
-        toast(falhas.length ? (falhas[0].reason?.message || falhas[0].value?.erro || "Não deu para publicar.") : r.some((x) => x.value?.estado === "processando") ? "Vídeo enviado. O Instagram está processando e publica em instantes." : "Publicado no Instagram.", falhas.length ? "erro" : undefined);
+        toast(falhas.length ? (falhas[0].reason?.message || falhas[0].value?.erro || "Não deu para publicar.") : r.some((x) => x.value?.estado === "processando") ? `Vídeo enviado. O ${p.tipo === "tiktok" ? "TikTok" : "Instagram"} está processando e publica em instantes.` : p.tipo === "tiktok" ? "Publicado no TikTok." : "Publicado no Instagram.", falhas.length ? "erro" : undefined);
       } else toast(contas.length > 1 ? `Agendado em ${contas.length} perfis.` : partes.length > 1 ? `${partes.length} stories agendados para ${fmtDataHora(base.agendar_para)}.` : `Agendado para ${fmtDataHora(base.agendar_para)}.`);
       fechar(); aoSalvar?.();
     } catch (er) { toast(er.message, "erro"); btn.disabled = false; pintar(); }
