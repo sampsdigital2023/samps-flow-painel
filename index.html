@@ -4077,7 +4077,7 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
   const MSG_BOTAO = "Oi {{primeiro_nome}}! Aqui está o link que você pediu:";
   const ultimo = { texto: "Responda LINK e receba no direct", link: "" }; // novos botões começam com o último texto e link usados
   // modo "figurinha" = figurinha de link clicável de verdade (você termina no celular); "direct" = botão desenhado + link no direct
-  const normBotao = (b) => { const x = { ativo: false, modo: "figurinha", texto: ultimo.texto, link: ultimo.link, mensagem: MSG_BOTAO, posicao: { x: 0.5, y: 0.8 }, escala: 1, ...(b || {}) };
+  const normBotao = (b) => { const x = { ativo: false, modo: "direct", texto: ultimo.texto, link: ultimo.link, mensagem: MSG_BOTAO, posicao: { x: 0.5, y: 0.8 }, escala: 1, ...(b || {}) };
     if (typeof x.posicao !== "object" || !x.posicao) x.posicao = { x: 0.5, y: ({ cima: 0.18, meio: 0.5, baixo: 0.8 }[x.posicao] || 0.8) }; return x; };
   const botaoDe = (m) => m ? (m.botao ||= normBotao()) : normBotao();
   if (p.extras.celular && p.midias[0]) p.midias[0] = { ...p.midias[0], botao: normBotao({ ativo: !!p.extras.celular.link, modo: "figurinha", link: p.extras.celular.link || "", textoFig: p.extras.celular.texto || "" }) };
