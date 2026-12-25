@@ -3973,11 +3973,40 @@ async function desenharBotaoStory(origem, texto, posicao, escala = 1) {
 // Instagram com o story pronto (compartilhar do celular) e a pessoa só põe a figurinha e cola. Um story por vez, na ordem.
 function modalCelular({ lista, conta, aoFim }) {
   if (!lista?.length) return toast("Esses stories já foram postados.");
-  let i = 0, arquivo = null, carregandoArq = false;
+  let i = 0, arquivo = null, carregandoArq = false, compartilhou = false, enviando = false;
+  // Só celular abre o Instagram pelo compartilhar; no computador o compartilhar é o do Windows/Mac e não serve
+  const ehCel = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.userAgentData?.mobile === true;
   const corpo = h("div", { class: "grade", style: "gap:var(--e3)" });
   const fechar = () => { veu.remove(); document.removeEventListener("keydown", esc); aoFim?.(); };
   const esc = (e) => { if (e.key === "Escape") fechar(); };
-  const podeCompartilhar = () => !!navigator.canShare && arquivo && navigator.canShare({ files: [arquivo] });
+  const podeCompartilhar = () => ehCel && !!navigator.canShare && arquivo && navigator.canShare({ files: [arquivo] });
+  // Plano B (computador): o robô publica sozinho, na ordem. Story com link ganha o botão desenhado e quem responder recebe o link no direct.
+  async function publicarAutomatico() {
+    if (enviando) return;
+    enviando = true; pintar();
+    try {
+      const resto = lista.slice(i), base = Date.now() - (resto.length + 1) * 1000;
+      for (let k = 0; k < resto.length; k++) {
+        const p = resto[k], cel = p.extras?.celular || {}, m = p.midias[0];
+        let midias = p.midias, extras = {}, automacao_id = null;
+        if (cel.link) {
+          const texto = (cel.texto || "Toque e responda LINK").slice(0, 40);
+          if (m.tipo === "imagem") {
+            const comB = await desenharBotaoStory(m.url, texto, { x: 0.5, y: 0.8 }, 1);
+            midias = [{ url: await API.enviarMidia(estado.ws.id, comB, "jpg", "image/jpeg"), tipo: "imagem" }];
+          }
+          const a = await API.salvarAutomacao({ workspace_id: estado.ws.id, conta_id: p.conta_id, nome: ("Botão do story · " + fmtDataHora(new Date())).slice(0, 60), ativa: false, gatilho: "story_resposta", prioridade: 60,
+            filtros: { modo: "qualquer", palavras: [], posts: [], repetir: "sempre", story_link: true }, acoes: [{ tipo: "dm", texto: "Oi {{primeiro_nome}}! Aqui está o link que você pediu:", botoes: [{ titulo: "Abrir o link", url: cel.link }] }] });
+          automacao_id = a?.id || null;
+          extras = { botao: { ativo: true, texto, link: cel.link, mensagem: "Oi {{primeiro_nome}}! Aqui está o link que você pediu:", posicao: { x: 0.5, y: 0.8 }, escala: 1, original: m.url, automacao_id } };
+        }
+        await API.salvarAgendado({ id: p.id, midias, extras, automacao_id, status: "agendado", agendar_para: new Date(base + k * 1000).toISOString(), erro: null });
+      }
+      for (const p of resto) await API.publicarAgora(p.id).catch(() => null); // um de cada vez; o robô termina o resto na ordem
+      toast(resto.length > 1 ? `${resto.length} stories indo para o Instagram, na ordem.` : "Story indo para o Instagram.");
+      fechar();
+    } catch (e) { enviando = false; toast(e.message, "erro"); pintar(); }
+  }
   async function prepararArquivo() {
     arquivo = null; carregandoArq = true; pintar();
     const m = lista[i].midias[0];
@@ -3992,32 +4021,41 @@ function modalCelular({ lista, conta, aoFim }) {
   async function abrirInstagram() {
     const link = lista[i].extras?.celular?.link;
     if (link) copiar(link); // sem esperar: o compartilhar precisa sair no mesmo toque
-    try { await navigator.share({ files: [arquivo] }); }
-    catch (e) { if (e?.name !== "AbortError") toast("Não deu para abrir o compartilhar. Use \"Baixar\" e poste pelo Instagram.", "erro"); }
+    try { await navigator.share({ files: [arquivo] }); compartilhou = true; pintar(); }
+    catch (e) { if (e?.name !== "AbortError") toast("Não deu para abrir o Instagram. Tente de novo.", "erro"); }
   }
   async function postei() {
     try { await API.marcarPostadoCelular(lista[i].id); } catch (e) { return toast(e.message, "erro"); }
-    if (i < lista.length - 1) { i++; toast(`Story ${i} marcado. Agora o story ${i + 1}.`); prepararArquivo(); }
+    if (i < lista.length - 1) { i++; compartilhou = false; toast(`Story ${i} marcado. Agora o story ${i + 1}.`); prepararArquivo(); }
     else { toast(lista.length > 1 ? "Todos os stories postados, na ordem." : "Story postado."); fechar(); }
   }
   function pintar() {
     const p = lista[i], m = p.midias[0], link = p.extras?.celular?.link, texto = p.extras?.celular?.texto;
     const celular = podeCompartilhar();
-    corpo.replaceChildren(
+    const qr = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=8&data=${encodeURIComponent(location.origin + location.pathname + "#agendamento")}`;
+    corpo.replaceChildren(...[
       lista.length > 1 ? h("p", { class: "dica", style: "margin:0;text-align:center" }, `Story ${i + 1} de ${lista.length}`) : null,
       h("div", { class: "celular-midia" }, m.tipo === "video" ? h("video", { src: m.url, muted: true, autoplay: true, loop: true, playsinline: true }) : h("img", { src: m.url, alt: `Story ${i + 1}` })),
       link ? h("div", { class: "celular-link" }, icone("link"), h("span", { style: "flex:1" }, link),
         h("button", { class: "btn peq", type: "button", onclick: async () => toast(await copiar(link) ? "Link copiado." : "Copie o link segurando o dedo nele.") }, "Copiar")) : h("p", { class: "dica", style: "margin:0" }, "Este story vai sem link (só para manter a ordem da sequência)."),
-      h("ol", { class: "celular-passos" },
-        h("li", {}, h("b", {}, "Toque em \"Abrir no Instagram\""), " e escolha Instagram → ", h("b", {}, "Stories"), conta?.username ? ` (confira se está no @${conta.username})` : "", "."),
-        link ? h("li", {}, "No editor, toque no ícone de ", h("b", {}, "figurinhas"), " → ", h("b", {}, "Link"), " e cole (o link já está copiado)", texto ? [". Em \"Personalizar texto\", escreva ", h("b", {}, texto)] : "", ". Arraste a figurinha para onde quiser.") : null,
-        h("li", {}, "Toque em ", h("b", {}, "Seu story"), " e depois volte aqui em ", h("b", {}, "\"Já postei\""), ".")),
-      carregandoArq ? h("p", { class: "dica", style: "margin:0;text-align:center" }, "Preparando o arquivo…")
-        : celular ? h("button", { class: "btn primario", type: "button", onclick: abrirInstagram }, icone("instagram"), "Abrir no Instagram")
-        : h("div", { class: "grade", style: "gap:var(--e2)" },
-            h("p", { class: "aviso-tt", style: "margin:0" }, icone("alerta"), h("span", {}, "Este aparelho não abre o Instagram direto. ", h("b", {}, "Abra este painel no celular"), " (mesmo login, aba Agenda) e toque em \"Postar pelo celular\". Ou baixe o arquivo e poste pelo app.")),
-            h("a", { class: "btn", href: m.url, download: `story-${i + 1}`, target: "_blank", rel: "noopener noreferrer" }, "Baixar o arquivo")),
-      h("button", { class: "btn fantasma", type: "button", onclick: postei }, i < lista.length - 1 ? "Já postei, ir para o próximo" : "Já postei"));
+      ...(ehCel ? [
+        h("ol", { class: "celular-passos" },
+          h("li", {}, h("b", {}, "Toque em \"Abrir no Instagram\""), " e escolha Instagram → ", h("b", {}, "Stories"), conta?.username ? ` (confira se está no @${conta.username})` : "", "."),
+          link ? h("li", {}, "No editor, toque no ícone de ", h("b", {}, "figurinhas"), " → ", h("b", {}, "Link"), " e cole (o link já está copiado)", texto ? [". Em \"Personalizar texto\", escreva ", h("b", {}, texto)] : "", ".") : null,
+          h("li", {}, "Toque em ", h("b", {}, "Seu story"), " e volte aqui.")),
+        carregandoArq ? h("p", { class: "dica", style: "margin:0;text-align:center" }, "Preparando o arquivo…")
+          : celular ? h("button", { class: "btn primario", type: "button", onclick: abrirInstagram }, icone("instagram"), "Abrir no Instagram")
+          : h("p", { class: "aviso-tt", style: "margin:0" }, icone("alerta"), h("span", {}, "Este navegador não abre o Instagram. Use o Chrome (Android) ou o Safari (iPhone).")),
+        compartilhou ? h("button", { class: "btn", type: "button", onclick: postei }, i < lista.length - 1 ? "Já postei, ir para o próximo" : "Já postei") : null,
+      ] : [
+        h("div", { class: "aviso-celular", style: "flex-direction:column;align-items:center;text-align:center" },
+          h("b", {}, "A figurinha de link só pode ser colocada pelo celular"),
+          h("span", { class: "dica" }, "A Meta não deixa nenhum sistema pôr a figurinha pelo computador. Aponte a câmera do celular aqui, entre com o mesmo login e toque em \"Postar pelo celular\"."),
+          h("img", { src: qr, alt: "QR code para abrir o painel no celular", width: 180, height: 180, style: "border-radius:8px;background:#fff" })),
+        h("p", { class: "dica", style: "margin:0;text-align:center" }, "Ou deixe o robô publicar agora, sozinho e na ordem. No story com link, o botão é desenhado na imagem e quem responder recebe o link no direct."),
+        h("button", { class: "btn primario", type: "button", disabled: enviando, onclick: publicarAutomatico }, enviando ? "Publicando…" : lista.length - i > 1 ? `Publicar os ${lista.length - i} stories agora (automático)` : "Publicar agora (automático)"),
+      ]),
+    ].filter(Boolean));
   }
   const veu = h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "tit-cel", onmousedown: (e) => { if (e.target === veu) fechar(); } },
     h("div", { class: "caixa-post", style: "max-width:440px" },
@@ -4102,6 +4140,7 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
         h("label", { class: "campo" }, "Link", h("input", { class: "input", type: "url", inputmode: "url", placeholder: "https://wa.me/55... ou o link do seu site", value: botao.link, disabled: travado ? true : false, oninput: (e) => (botao.link = ultimo.link = e.target.value.trim()) })),
         botao.modo === "figurinha"
           ? [h("label", { class: "campo" }, "Texto da figurinha (opcional)", h("input", { class: "input", maxlength: 40, placeholder: "Ex.: COMPRE AQUI", value: botao.textoFig || "", disabled: travado ? true : false, oninput: (e) => { botao.textoFig = e.target.value; pintarPrevia(); } })),
+             /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? null : h("p", { class: "aviso-tt", style: "margin:0" }, icone("alerta"), h("span", {}, h("b", {}, "Você está no computador. "), "Na hora marcada, a figurinha precisa ser colocada pelo celular (o painel mostra um QR code). Se for estar só no computador, escolha \"Botão desenhado + link no direct\", que sai sozinho.")),
              h("p", { class: "dica", style: "margin:0" }, "A Meta não deixa nenhum sistema colocar a figurinha de link sozinho (testamos todas as formas na API). Por isso, nesse modo o story não sai sozinho: na hora marcada aparece \"Postar pelo celular\" na Agenda. Abra o painel no celular, toque nele e siga os 3 passos. Se marcar vários stories, todos saem por esse caminho, na ordem.")]
           : [h("label", { class: "campo" }, "Texto do botão", h("input", { class: "input", maxlength: 40, value: botao.texto, disabled: travado ? true : false, oninput: (e) => { botao.texto = ultimo.texto = e.target.value; pintarPrevia(); pintarSelos(); } })),
              h("label", { class: "campo" }, "Tamanho do botão", h("input", { type: "range", min: 50, max: 150, step: 5, value: Math.round(botao.escala * 100), disabled: travado ? true : false, "aria-label": "Tamanho do botão",
