@@ -3417,6 +3417,9 @@ function editorAutomacao(inicial, aoSalvar) {
     if (a.acoes.some((x) => x.tipo === "dm" && !x.texto?.trim())) return toast("Escreva o texto da mensagem do direct.", "erro");
     if (a.acoes.some((x) => x.tipo === "dm" && (x.botoes || []).some((b) => !b.titulo || !/^https:\/\/\S+\.\S+/.test(b.url)))) return toast("Cada botão precisa de texto e de um link https válido.", "erro");
     if (a.gatilho === "dm_palavra" && !a.filtros.palavras.length) return toast("Informe ao menos uma palavra-chave.", "erro");
+    // Resposta pública que promete o direct, mas sem mensagem no direct: a pessoa nunca recebe nada
+    if (!a.acoes.some((x) => x.tipo === "dm" || x.tipo === "ativar_ia") && a.acoes.some((x) => x.tipo === "resposta_publica" && (x.textos || []).some((t) => /direct|\bdm\b|privado|inbox/i.test(t))))
+      return toast("A resposta pública fala do direct, mas a automação não manda nada no direct. Adicione a ação “Mensagem no direct” com o texto que a pessoa vai receber.", "erro");
     if (a.filtros.modo !== "qualquer" && a.gatilho === "comentario" && !a.filtros.palavras.length) return toast("Informe as palavras ou escolha ‘Qualquer comentário’.", "erro");
     // Agenda: o motor só olha "ativa". Com hora de ligar no futuro, salva desligada e marca para a
     // varredura ligar na hora certa (a cada 10 s). Desligar no fim também é feito pela varredura.
@@ -4698,11 +4701,12 @@ async function telaContas(el) {
       } }), h("span", { class: "trilho" }), "IA responde toda mensagem"),
       h("label", { class: "campo" }, "Persona da IA", personaSel),
       h("div", { style: "display:flex;gap:6px" },
-        c.status !== "ativa" && atual.login ? h("button", { class: "btn peq", onclick: (e) => conectarLogin(e.currentTarget) }, "Reconectar") : null,
+        atual.login ? h("button", { class: "btn peq", title: "Reconectar mantém automações, contatos e conversas", onclick: (e) => conectarLogin(e.currentTarget) }, "Reconectar") : null,
         h("button", { class: "btn peq perigo", style: "margin-left:auto", onclick: async () => {
-          if (!confirm("Desconectar esta conta? Contatos e conversas dela serão apagados deste painel.")) return;
-          try { await API.removerConta(c.id); estado.contas = estado.contas.filter((x) => x.id !== c.id); pintarLista(); pintarDetalhe(); toast("Conta desconectada."); } catch (er) { toast(er.message, "erro"); }
-        } }, "Desconectar")));
+          // Desconectar não apaga mais nada: automações, contatos e conversas ficam guardados e voltam ao reconectar
+          if (!confirm("Desconectar esta conta? O Samps Flow para de responder por ela, mas as automações, contatos e conversas ficam guardados e voltam quando você reconectar.")) return;
+          try { await API.atualizarConta(c.id, { status: "desconectada" }); c.status = "desconectada"; pintarLista(); pintarDetalhe(); toast("Conta desconectada. Nada foi apagado."); } catch (er) { toast(er.message, "erro"); }
+        } }, c.status === "desconectada" ? "Desconectada" : "Desconectar")));
   }
 
   function pintarDetalhe() {
