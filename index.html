@@ -984,6 +984,20 @@ a.agenda-card{text-decoration:none}.agenda-card.st-insta{border-style:dashed}
 .story-botao.livre{transform:translate(-50%,-50%) scale(var(--esc,1));transform-origin:center;cursor:grab;touch-action:none;user-select:none}
 .story-botao.livre.arrastando{cursor:grabbing;box-shadow:0 0 0 2px #8FB0FF,0 6px 18px rgba(10,22,48,.35)}
 .story-botao.livre:focus-visible{outline:2px solid #8FB0FF;outline-offset:3px}
+/* Figurinha de link (modo celular): prévia de como fica no Instagram */
+.story-botao.figurinha{top:78%;transform:translate(-50%,-50%);padding:7px 12px;border-radius:10px;color:#1D4ED8;text-transform:uppercase;letter-spacing:.02em}
+.modo-link{display:grid;gap:8px}
+.modo-link label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--borda);border-radius:12px;padding:10px 12px;cursor:pointer;transition:border-color .2s,background .2s}
+.modo-link label:has(input:checked){border-color:#1D4ED8;background:rgba(29,78,216,.06)}
+.modo-link input{margin-top:3px;accent-color:#1D4ED8}
+.modo-link b{display:block;font-size:14px}.modo-link small{color:var(--texto-2);font-size:12.5px;line-height:1.4}
+.celular-passos{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.45}
+.celular-midia{width:min(200px,44vw);aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#0A1630;margin:0 auto}
+.celular-midia img,.celular-midia video{width:100%;height:100%;object-fit:cover;display:block}
+.celular-link{display:flex;gap:8px;align-items:center;background:var(--fundo-2,#F3F6FC);border-radius:10px;padding:8px 10px;font-size:13px;word-break:break-all}
+.aviso-celular{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:rgba(29,78,216,.07);border:1px solid rgba(29,78,216,.25);border-radius:12px;padding:12px 14px;margin:0}
+.aviso-celular .btn{margin-left:auto}
+@media (prefers-reduced-motion:reduce){.modo-link label{transition:none}}
 .post-mini-link{position:absolute;right:4px;bottom:32px;width:22px;height:22px;border-radius:50%;background:#1D4ED8;color:#fff;display:grid;place-items:center}.post-mini-link .i{width:12px;height:12px}
 /* Agendamento de postagens */
 .agenda-barra{display:flex;flex-wrap:wrap;gap:var(--e2);align-items:center}
@@ -1359,6 +1373,8 @@ function criarApiReal() {
       ok(await sb.storage.from("postagens").upload(caminho, blob, { contentType: tipo, upsert: false, cacheControl: "31536000" }));
       return sb.storage.from("postagens").getPublicUrl(caminho).data.publicUrl;
     },
+    // Story com figurinha de link postado pelo celular: marca como publicado (função no banco confere o dono)
+    async marcarPostadoCelular(id) { ok(await sb.rpc("marcar_story_postado_celular", { p_id: id })); },
     async publicarAgora(id) {
       const { data, error } = await sb.functions.invoke("samps-flow-publicar", { body: { acao: "agora", id } });
       if (error) { let msg = error.message; try { msg = (await error.context.json()).erro || msg; } catch (_) {} throw new Error(msg); }
@@ -1646,6 +1662,7 @@ function criarApiDemo() {
     async salvarAgendado(p) { await espera(); if (p.id) { Object.assign(agendadosDemo.find((x) => x.id === p.id), p); return p; } const n = { ...p, id: id(), criado_em: new Date().toISOString() }; agendadosDemo.push(n); return n; },
     async removerAgendado(pid) { agendadosDemo.splice(agendadosDemo.findIndex((x) => x.id === pid), 1); },
     async enviarMidia(_, blob) { await espera(); return URL.createObjectURL(blob); },
+    async marcarPostadoCelular(pid) { await espera(); Object.assign(agendadosDemo.find((y) => y.id === pid), { status: "publicado", publicado_em: new Date().toISOString() }); },
     async publicarAgora(pid) { await espera(); const x = agendadosDemo.find((y) => y.id === pid); Object.assign(x, { status: "publicado", publicado_em: new Date().toISOString(), permalink: x.tipo === "tiktok" ? "https://www.tiktok.com/" : "https://www.instagram.com/" }); return { id: pid, estado: "publicado" }; },
     async testarIA(_, hist) {
       await espera(900);
@@ -3762,6 +3779,7 @@ const PRIVACIDADE_TT = { PUBLIC_TO_EVERYONE: "Todo mundo", MUTUAL_FOLLOW_FRIENDS
 const nomePerfilAg = (c) => c ? (c.plataforma === "tiktok" ? "TikTok · @" : "@") + (c.username || c.nome) : "perfil removido";
 // Duração do vídeo escolhido (para conferir o tempo máximo da conta do TikTok)
 const duracaoVideo = (url) => new Promise((ok) => { const v = document.createElement("video"); v.preload = "metadata"; v.onloadedmetadata = () => ok(v.duration || 0); v.onerror = () => ok(0); v.src = url; });
+const ehCelular = (p) => !!p?.extras?.celular && p.status === "rascunho"; // story com figurinha de link: sai pelo celular
 const STATUS_POST = { agendado: ["Agendado", ""], publicando: ["Publicando", "ia"], publicado: ["Publicado", "ok"], erro: ["Com erro", "erro"], cancelado: ["Cancelado", ""], rascunho: ["Rascunho", ""] };
 const LIMITE_VIDEO = 50 * 1024 * 1024;
 const dia0 = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -3845,20 +3863,34 @@ async function telaAgendamento(el) {
       ...igs.filter((c) => c.plataforma === "tiktok").map((c) => API.sincronizarVideosTikTok(c.id))]).then(() => corpo.isConnected && recarregar());
   }
   const abrir = (p, quando) => modalPostagem({ post: p, quando, igs, autos, filtro, aoSalvar: recarregar });
+  // Stories com figurinha de link: abre a sequência inteira (mesmo grupo), na ordem
+  const loteDe = (p) => posts.filter((x) => ehCelular(x) && x.conta_id === p.conta_id && x.extras.celular.grupo === p.extras.celular.grupo)
+    .sort((a, b) => (a.extras.celular.ordem ?? 0) - (b.extras.celular.ordem ?? 0) || new Date(a.agendar_para) - new Date(b.agendar_para));
+  const abrirCelular = (p) => modalCelular({ lista: loteDe(p), conta: igs.find((c) => c.id === p.conta_id), aoFim: recarregar });
+  const avisoCelular = h("div");
+  function pintarAvisoCelular() {
+    const vencidos = posts.filter((x) => ehCelular(x) && (!filtro || x.conta_id === filtro) && new Date(x.agendar_para).getTime() <= Date.now() + 15 * 60_000);
+    const grupos = [...new Map(vencidos.map((x) => [x.conta_id + "|" + x.extras.celular.grupo, x])).values()];
+    avisoCelular.replaceChildren(...grupos.slice(0, 3).map((x) => { const n = loteDe(x).length;
+      return h("p", { class: "aviso-celular" }, icone("link"), h("span", {}, h("b", {}, `Hora de postar ${n > 1 ? n + " stories" : "o story"} com link clicável`), ` em ${nomeConta(x.conta_id)}.`),
+        h("button", { class: "btn primario peq", type: "button", onclick: () => abrirCelular(x) }, "Postar pelo celular")); }));
+  }
+  setInterval(() => avisoCelular.isConnected && pintarAvisoCelular(), 30_000);
 
   function cartao(p) {
     const m = p.midias?.[0];
     const auto = p.automacao_id ? autos.find((a) => a.id === p.automacao_id) : null;
     const capa = m ? (m.tipo === "video" ? h("video", { src: m.url, muted: true, preload: "metadata", playsinline: true }) : h("img", { src: m.url, alt: "", loading: "lazy" })) : icone(TIPOS_POST[p.tipo]?.[1] || "imagem");
-    const [rot, cls] = p._postado ? [ehTT(p.conta_id) ? "No TikTok" : "No Instagram", "ok"] : STATUS_POST[p.status] || [p.status, ""];
+    const [rot, cls] = p._postado ? [ehTT(p.conta_id) ? "No TikTok" : "No Instagram", "ok"] : ehCelular(p) ? ["Postar no celular", "ia"] : STATUS_POST[p.status] || [p.status, ""];
     const attrs = p._postado ? { class: "agenda-card st-publicado st-insta", href: p.permalink || "#", target: "_blank", rel: "noopener noreferrer", title: (p.legenda || "").slice(0, 200) }
-      : { class: "agenda-card st-" + p.status, type: "button", title: p.erro || p.legenda || "", onclick: () => abrir(p) };
+      : { class: "agenda-card st-" + p.status, type: "button", title: p.erro || p.legenda || "", onclick: () => ehCelular(p) && new Date(p.agendar_para).getTime() <= Date.now() + 15 * 60_000 ? abrirCelular(p) : abrir(p) };
     return h(p._postado ? "a" : "button", attrs,
       h("span", { class: "agenda-capa" }, capa, p.midias?.length > 1 ? h("span", { class: "agenda-qtd" }, String(p.midias.length)) : null),
       h("span", { class: "agenda-info" },
         h("span", { class: "agenda-hora" }, new Date(p.agendar_para).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), " · ", TIPOS_POST[p.tipo]?.[0] || p.tipo),
         h("span", { class: "agenda-conta" }, nomeConta(p.conta_id)),
         auto ? h("span", { class: "agenda-auto", title: auto.nome }, icone("raio"), auto.gatilho === "story_resposta" ? "Botão com link" : auto.nome) : null,
+        p.extras?.celular?.link ? h("span", { class: "agenda-auto", title: p.extras.celular.link }, icone("link"), "Link clicável") : null,
         h("span", { class: "selo " + cls }, rot)));
   }
 
@@ -3868,6 +3900,7 @@ async function telaAgendamento(el) {
     abas.replaceChildren(...[["semana", "Semana"], ["lista", "Lista"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(visao === k), onclick: () => { visao = k; pintar(); } }, t)));
     navSemana.hidden = visao !== "semana";
     const meus = juntar().filter((p) => !filtro || p.conta_id === filtro).filter((p) => p.status !== "cancelado");
+    pintarAvisoCelular();
     if (visao === "semana") {
       const fim = new Date(semana); fim.setDate(fim.getDate() + 6);
       tituloSemana.textContent = `${semana.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })} – ${fim.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}`.replace(/\./g, "");
@@ -3900,6 +3933,7 @@ async function telaAgendamento(el) {
     h("div", { class: "barra-ferramentas agenda-barra" }, seletor, abas, navSemana,
       h("button", { class: "btn primario", type: "button", style: "margin-left:auto", onclick: () => abrir(null) }, icone("mais"), "Nova postagem")),
     ...igs.filter((c) => c.ultimo_erro && c.status === "ativa").slice(0, 3).map((c) => h("p", { class: "aviso-tt" }, icone("alerta"), h("span", {}, h("b", {}, nomePerfilAg(c) + ": "), c.ultimo_erro))),
+    avisoCelular,
     h("p", { class: "dica", style: "margin:0" }, "O Samps Flow publica sozinho na hora marcada, mesmo com o painel fechado. Os dias anteriores mostram tudo o que o perfil postou no Instagram e no TikTok."),
     corpo));
   pintar();
@@ -3934,6 +3968,65 @@ async function desenharBotaoStory(origem, texto, posicao, escala = 1) {
   g.fillText(txt, x + fs * 1.3 + ic, cy + fs * 0.04, larg - ic - fs * 2);
   return await new Promise((ok, falha) => c.toBlob((b) => b ? ok(b) : falha(new Error("Não deu para desenhar o botão.")), "image/jpeg", 0.92));
 }
+// Story com figurinha de link clicável: a Meta não deixa sistemas de fora colocarem a figurinha (testado em 25/12:
+// a API aceita e ignora qualquer campo de link). Então o painel faz o resto pelo celular: copia o link, abre o
+// Instagram com o story pronto (compartilhar do celular) e a pessoa só põe a figurinha e cola. Um story por vez, na ordem.
+function modalCelular({ lista, conta, aoFim }) {
+  if (!lista?.length) return toast("Esses stories já foram postados.");
+  let i = 0, arquivo = null, carregandoArq = false;
+  const corpo = h("div", { class: "grade", style: "gap:var(--e3)" });
+  const fechar = () => { veu.remove(); document.removeEventListener("keydown", esc); aoFim?.(); };
+  const esc = (e) => { if (e.key === "Escape") fechar(); };
+  const podeCompartilhar = () => !!navigator.canShare && arquivo && navigator.canShare({ files: [arquivo] });
+  async function prepararArquivo() {
+    arquivo = null; carregandoArq = true; pintar();
+    const m = lista[i].midias[0];
+    try {
+      const b = await (await fetch(m.url)).blob();
+      const ext = m.tipo === "video" ? (b.type.includes("quicktime") ? "mov" : "mp4") : "jpg";
+      arquivo = new File([b], `story-${i + 1}.${ext}`, { type: b.type || (m.tipo === "video" ? "video/mp4" : "image/jpeg") });
+    } catch (_) { arquivo = null; }
+    carregandoArq = false; if (veu.isConnected) pintar();
+  }
+  const copiar = (t) => navigator.clipboard?.writeText(t).then(() => true, () => false) ?? Promise.resolve(false);
+  async function abrirInstagram() {
+    const link = lista[i].extras?.celular?.link;
+    if (link) copiar(link); // sem esperar: o compartilhar precisa sair no mesmo toque
+    try { await navigator.share({ files: [arquivo] }); }
+    catch (e) { if (e?.name !== "AbortError") toast("Não deu para abrir o compartilhar. Use \"Baixar\" e poste pelo Instagram.", "erro"); }
+  }
+  async function postei() {
+    try { await API.marcarPostadoCelular(lista[i].id); } catch (e) { return toast(e.message, "erro"); }
+    if (i < lista.length - 1) { i++; toast(`Story ${i} marcado. Agora o story ${i + 1}.`); prepararArquivo(); }
+    else { toast(lista.length > 1 ? "Todos os stories postados, na ordem." : "Story postado."); fechar(); }
+  }
+  function pintar() {
+    const p = lista[i], m = p.midias[0], link = p.extras?.celular?.link, texto = p.extras?.celular?.texto;
+    const celular = podeCompartilhar();
+    corpo.replaceChildren(
+      lista.length > 1 ? h("p", { class: "dica", style: "margin:0;text-align:center" }, `Story ${i + 1} de ${lista.length}`) : null,
+      h("div", { class: "celular-midia" }, m.tipo === "video" ? h("video", { src: m.url, muted: true, autoplay: true, loop: true, playsinline: true }) : h("img", { src: m.url, alt: `Story ${i + 1}` })),
+      link ? h("div", { class: "celular-link" }, icone("link"), h("span", { style: "flex:1" }, link),
+        h("button", { class: "btn peq", type: "button", onclick: async () => toast(await copiar(link) ? "Link copiado." : "Copie o link segurando o dedo nele.") }, "Copiar")) : h("p", { class: "dica", style: "margin:0" }, "Este story vai sem link (só para manter a ordem da sequência)."),
+      h("ol", { class: "celular-passos" },
+        h("li", {}, h("b", {}, "Toque em \"Abrir no Instagram\""), " e escolha Instagram → ", h("b", {}, "Stories"), conta?.username ? ` (confira se está no @${conta.username})` : "", "."),
+        link ? h("li", {}, "No editor, toque no ícone de ", h("b", {}, "figurinhas"), " → ", h("b", {}, "Link"), " e cole (o link já está copiado)", texto ? [". Em \"Personalizar texto\", escreva ", h("b", {}, texto)] : "", ". Arraste a figurinha para onde quiser.") : null,
+        h("li", {}, "Toque em ", h("b", {}, "Seu story"), " e depois volte aqui em ", h("b", {}, "\"Já postei\""), ".")),
+      carregandoArq ? h("p", { class: "dica", style: "margin:0;text-align:center" }, "Preparando o arquivo…")
+        : celular ? h("button", { class: "btn primario", type: "button", onclick: abrirInstagram }, icone("instagram"), "Abrir no Instagram")
+        : h("div", { class: "grade", style: "gap:var(--e2)" },
+            h("p", { class: "aviso-tt", style: "margin:0" }, icone("alerta"), h("span", {}, "Este aparelho não abre o Instagram direto. ", h("b", {}, "Abra este painel no celular"), " (mesmo login, aba Agenda) e toque em \"Postar pelo celular\". Ou baixe o arquivo e poste pelo app.")),
+            h("a", { class: "btn", href: m.url, download: `story-${i + 1}`, target: "_blank", rel: "noopener noreferrer" }, "Baixar o arquivo")),
+      h("button", { class: "btn fantasma", type: "button", onclick: postei }, i < lista.length - 1 ? "Já postei, ir para o próximo" : "Já postei"));
+  }
+  const veu = h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "tit-cel", onmousedown: (e) => { if (e.target === veu) fechar(); } },
+    h("div", { class: "caixa-post", style: "max-width:440px" },
+      h("div", { class: "caixa-post-cab" }, h("h2", { id: "tit-cel" }, "Postar com link clicável"), h("button", { class: "btn peq icone fantasma", type: "button", "aria-label": "Fechar", onclick: fechar }, icone("x"))),
+      h("div", { class: "caixa-post-corpo", style: "display:block" }, corpo)));
+  document.addEventListener("keydown", esc);
+  document.body.append(veu);
+  prepararArquivo();
+}
 const linkValido = (u) => { try { const x = new URL(u); return x.protocol === "https:" || x.protocol === "http:"; } catch { return false; } };
 
 function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
@@ -3945,10 +4038,12 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
   // em extras.botao de cada postagem salva. `botao` aponta para o botão do arquivo aberto na prévia.
   const MSG_BOTAO = "Oi {{primeiro_nome}}! Aqui está o link que você pediu:";
   const ultimo = { texto: "Responda LINK e receba no direct", link: "" }; // novos botões começam com o último texto e link usados
-  const normBotao = (b) => { const x = { ativo: false, texto: ultimo.texto, link: ultimo.link, mensagem: MSG_BOTAO, posicao: { x: 0.5, y: 0.8 }, escala: 1, ...(b || {}) };
+  // modo "figurinha" = figurinha de link clicável de verdade (você termina no celular); "direct" = botão desenhado + link no direct
+  const normBotao = (b) => { const x = { ativo: false, modo: "figurinha", texto: ultimo.texto, link: ultimo.link, mensagem: MSG_BOTAO, posicao: { x: 0.5, y: 0.8 }, escala: 1, ...(b || {}) };
     if (typeof x.posicao !== "object" || !x.posicao) x.posicao = { x: 0.5, y: ({ cima: 0.18, meio: 0.5, baixo: 0.8 }[x.posicao] || 0.8) }; return x; };
   const botaoDe = (m) => m ? (m.botao ||= normBotao()) : normBotao();
-  if (p.extras.botao && p.midias[0]) { const b0 = normBotao(p.extras.botao); p.midias[0] = { ...p.midias[0], url: b0.original || p.midias[0].url, botao: b0 }; } // edita sobre a imagem sem o botão
+  if (p.extras.celular && p.midias[0]) p.midias[0] = { ...p.midias[0], botao: normBotao({ ativo: !!p.extras.celular.link, modo: "figurinha", link: p.extras.celular.link || "", textoFig: p.extras.celular.texto || "" }) };
+  if (p.extras.botao && p.midias[0]) { const b0 = normBotao({ modo: "direct", ...p.extras.botao }); p.midias[0] = { ...p.midias[0], url: b0.original || p.midias[0].url, botao: b0 }; } // edita sobre a imagem sem o botão
   let botao = botaoDe(p.midias[0]);
   const nova = { palavras: "", publica: true, dm: "Oi {{primeiro_nome}}! Aqui está o que você pediu:", botaoTexto: "Abrir o link", botaoLink: "" };
   let agora = false, idx = 0;
@@ -3999,14 +4094,22 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
       h("label", { class: "chave" }, h("input", { type: "checkbox", checked: botao.ativo, disabled: travado ? true : false, onchange: (e) => { botao.ativo = e.target.checked; if (botao.ativo) { ultimo.texto = botao.texto || ultimo.texto; } pintar(); } }), h("span", { class: "trilho" }), p.midias.length > 1 ? `Botão com link no story ${idx + 1}` : "Botão com link no story"),
       p.midias.length > 1 ? h("p", { class: "dica", style: "margin:0" }, "Cada story tem o seu botão. Toque na miniatura (ou use as setas da prévia) para escolher o story.") : null,
       botao.ativo ? h("div", { class: "grade", style: "gap:var(--e2)" },
-        h("label", { class: "campo" }, "Texto do botão", h("input", { class: "input", maxlength: 40, value: botao.texto, disabled: travado ? true : false, oninput: (e) => { botao.texto = ultimo.texto = e.target.value; pintarPrevia(); pintarSelos(); } })),
+        h("div", { class: "modo-link", role: "radiogroup", "aria-label": "Como o link funciona" },
+          h("label", {}, h("input", { type: "radio", name: "modo-link", checked: botao.modo === "figurinha", disabled: travado ? true : false, onchange: () => { botao.modo = "figurinha"; pintar(); } }),
+            h("span", {}, h("b", {}, "Figurinha de link clicável"), h("small", {}, "Quem vê o story toca e vai direto para o link. Na hora marcada você termina pelo celular em 3 toques: o painel abre o Instagram com o story pronto e o link já copiado."))),
+          h("label", {}, h("input", { type: "radio", name: "modo-link", checked: botao.modo === "direct", disabled: travado ? true : false, onchange: () => { botao.modo = "direct"; pintar(); } }),
+            h("span", {}, h("b", {}, "Botão desenhado + link no direct"), h("small", {}, "100% automático, sem celular. O botão fica na imagem e quem responder o story recebe o link no direct.")))),
         h("label", { class: "campo" }, "Link", h("input", { class: "input", type: "url", inputmode: "url", placeholder: "https://wa.me/55... ou o link do seu site", value: botao.link, disabled: travado ? true : false, oninput: (e) => (botao.link = ultimo.link = e.target.value.trim()) })),
-        h("label", { class: "campo" }, "Tamanho do botão", h("input", { type: "range", min: 50, max: 150, step: 5, value: Math.round(botao.escala * 100), disabled: travado ? true : false, "aria-label": "Tamanho do botão",
-          oninput: (e) => { botao.escala = Number(e.target.value) / 100; pintarPrevia(); } })),
-        h("p", { class: "dica", style: "margin:0" }, "Arraste o botão na prévia para colocar onde quiser."),
-        h("p", { class: "dica", style: "margin:0" }, video
-          ? "Em vídeo o botão não é desenhado: escreva o texto do botão no próprio vídeo. Quem responder o story recebe o link no direct na hora."
-          : "O botão é desenhado no story e quem responder o story recebe o link no direct na hora. O Instagram não deixa sistemas de fora colocarem a figurinha de link clicável.")) : null);
+        botao.modo === "figurinha"
+          ? [h("label", { class: "campo" }, "Texto da figurinha (opcional)", h("input", { class: "input", maxlength: 40, placeholder: "Ex.: COMPRE AQUI", value: botao.textoFig || "", disabled: travado ? true : false, oninput: (e) => { botao.textoFig = e.target.value; pintarPrevia(); } })),
+             h("p", { class: "dica", style: "margin:0" }, "A Meta não deixa nenhum sistema colocar a figurinha de link sozinho (testamos todas as formas na API). Por isso, nesse modo o story não sai sozinho: na hora marcada aparece \"Postar pelo celular\" na Agenda. Abra o painel no celular, toque nele e siga os 3 passos. Se marcar vários stories, todos saem por esse caminho, na ordem.")]
+          : [h("label", { class: "campo" }, "Texto do botão", h("input", { class: "input", maxlength: 40, value: botao.texto, disabled: travado ? true : false, oninput: (e) => { botao.texto = ultimo.texto = e.target.value; pintarPrevia(); pintarSelos(); } })),
+             h("label", { class: "campo" }, "Tamanho do botão", h("input", { type: "range", min: 50, max: 150, step: 5, value: Math.round(botao.escala * 100), disabled: travado ? true : false, "aria-label": "Tamanho do botão",
+               oninput: (e) => { botao.escala = Number(e.target.value) / 100; pintarPrevia(); } })),
+             h("p", { class: "dica", style: "margin:0" }, "Arraste o botão na prévia para colocar onde quiser."),
+             h("p", { class: "dica", style: "margin:0" }, video
+               ? "Em vídeo o botão não é desenhado: escreva o texto do botão no próprio vídeo. Quem responder o story recebe o link no direct na hora."
+               : "O botão é desenhado no story e quem responder o story recebe o link no direct na hora.")]) : null);
   }
 
   // Campos que o TikTok exige mostrar antes de publicar: conta, quem pode ver (sem valor padrão),
@@ -4146,7 +4249,8 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
         n > 1 ? h("button", { class: "seta-carrossel esq", type: "button", "aria-label": "Foto anterior", onclick: () => ir(-1) }, icone("voltar")) : null,
         n > 1 ? h("button", { class: "seta-carrossel dir", type: "button", "aria-label": "Próxima foto", onclick: () => ir(1) }, icone("voltar")) : null,
         n > 1 ? h("span", { class: "pontos-carrossel" }, p.midias.map((_, i) => h("i", { class: i === idx ? "on" : "" }))) : null,
-        p.tipo === "story" && botao.ativo && botao.texto ? botaoArrastavel() : null),
+        p.tipo === "story" && botao.ativo && botao.modo === "figurinha" ? h("span", { class: "story-botao figurinha", title: "Prévia: você coloca a figurinha no Instagram" }, h("span", { class: "story-botao-ic" }, icone("link")), (botao.textoFig ? botao.textoFig : (() => { try { return new URL(botao.link).hostname.replace(/^www\./, ""); } catch { return "seu link"; } })()).slice(0, 30))
+          : p.tipo === "story" && botao.ativo && botao.texto ? botaoArrastavel() : null),
       p.tipo === "story" ? null : h("p", { class: "post-previa-legenda" }, h("b", {}, (conta?.username || "perfil") + " "), (p.legenda || "").slice(0, 180) + ((p.legenda || "").length > 180 ? "… mais" : ""))].filter(Boolean));
   }
 
@@ -4206,8 +4310,10 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
     }
     if (!agora && new Date(p.agendar_para).getTime() < Date.now() - 60_000) return toast("Escolha um horário no futuro.", "erro");
     const btDe = (m) => p.tipo === "story" && m.botao?.ativo ? m.botao : null;
-    const ruim = p.midias.findIndex((m) => btDe(m) && (!m.botao.texto.trim() || !linkValido(m.botao.link)));
-    if (ruim >= 0) { idx = ruim; pintar(); return toast(`Preencha o texto do botão e um link que comece com https://${p.midias.length > 1 ? ` (story ${ruim + 1})` : ""}`, "erro"); }
+    const ruim = p.midias.findIndex((m) => btDe(m) && ((m.botao.modo !== "figurinha" && !m.botao.texto.trim()) || !linkValido(m.botao.link)));
+    if (ruim >= 0) { idx = ruim; pintar(); return toast(`${p.midias[ruim].botao.modo === "figurinha" ? "Coloque" : "Preencha o texto do botão e"} um link que comece com https://${p.midias.length > 1 ? ` (story ${ruim + 1})` : ""}`, "erro"); }
+    // Algum story com figurinha de link: a sequência inteira sai pelo celular (para não misturar a ordem com o robô)
+    const celular = p.tipo === "story" && p.midias.some((m) => m.botao?.ativo && m.botao.modo === "figurinha");
     if (p.tipo !== "story" && p.automacao_id === "__nova") {
       if (!nova.dm.trim()) return toast("Escreva a mensagem que vai no direct.", "erro");
       if (nova.botaoLink && !linkValido(nova.botaoLink)) return toast("O link do botão precisa começar com https://", "erro");
@@ -4220,7 +4326,7 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
       for (let i = 0; i < p.midias.length; i++) {
         const m = p.midias[i];
         const bm = btDe(m);
-        const desenhar = bm && m.tipo === "imagem";
+        const desenhar = bm && m.tipo === "imagem" && !celular;
         if (!novos.has(m.url) && !desenhar) { midias.push({ url: m.url, tipo: m.tipo, botao: bm, original: bm ? m.url : null }); continue; }
         btn.textContent = `Enviando ${i + 1} de ${p.midias.length}…`;
         const f = novos.get(m.url);
@@ -4234,9 +4340,10 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
       }
       btn.textContent = "Salvando…";
       const base = { workspace_id: estado.ws.id, tipo: p.tipo, legenda: p.tipo === "story" ? "" : (p.legenda || ""), midias,
-        compartilhar_feed: p.compartilhar_feed !== false, agendar_para: agora ? new Date().toISOString() : p.agendar_para, status: "agendado", erro: null };
+        compartilhar_feed: p.compartilhar_feed !== false, agendar_para: agora ? new Date().toISOString() : p.agendar_para, status: celular ? "rascunho" : "agendado", erro: null };
       const ttSalvo = p.tipo === "tiktok" ? { tiktok: { privacidade: tt.privacidade, sem_comentario: tt.sem_comentario, sem_duet: tt.sem_duet, sem_stitch: tt.sem_stitch, marca_propria: tt.comercial && tt.marca_propria, marca_parceria: tt.comercial && tt.marca_parceria, ia: tt.ia } } : null;
-      const extrasDe = (b, autoId, orig) => ttSalvo ? ttSalvo : b ? { botao: { ativo: true, texto: b.texto.trim(), link: b.link, mensagem: b.mensagem || MSG_BOTAO, posicao: b.posicao, escala: b.escala, original: orig, automacao_id: autoId } } : {};
+      const grupoCel = editando && post.extras?.celular?.grupo ? post.extras.celular.grupo : crypto.randomUUID();
+      const extrasDe = (b, autoId, orig, ordem) => ttSalvo ? ttSalvo : celular ? { celular: { grupo: grupoCel, ordem: (editando ? post.extras?.celular?.ordem : null) ?? ordem, ...(b ? { link: b.link, texto: (b.textoFig || "").trim() } : {}) } } : b ? { botao: { ativo: true, texto: b.texto.trim(), link: b.link, mensagem: b.mensagem || MSG_BOTAO, posicao: b.posicao, escala: b.escala, original: orig, automacao_id: autoId } } : {};
       // Story: cada arquivo vira um story (1 s de diferença para sair na ordem), com o botão dele ou sem botão
       const partes = p.tipo === "story" ? midias.map((m, i) => ({ midias: [{ url: m.url, tipo: m.tipo }], botao: m.botao, orig: m.original || null, seg: i }))
         : [{ midias: midias.map((m) => ({ url: m.url, tipo: m.tipo })), botao: null, orig: null, seg: 0 }];
@@ -4250,12 +4357,19 @@ function modalPostagem({ post, quando, igs, autos, filtro, aoSalvar }) {
         let automacao_id = null;
         if (p.tipo !== "story" && p.tipo !== "tiktok" && cid === contas[0]) automacao_id = p.automacao_id === "__nova" ? (autoNova = await autoComentario(cid)) : (p.automacao_id || null);
         for (const pt of partes) {
-          const autoParte = pt.botao ? await autoStory(cid, editando ? post.extras?.botao?.automacao_id : null, pt.botao) : automacao_id;
+          const autoParte = pt.botao && !celular ? await autoStory(cid, editando ? post.extras?.botao?.automacao_id : null, pt.botao) : celular ? null : automacao_id;
           salvos.push(await API.salvarAgendado({ ...base, midias: pt.midias, agendar_para: new Date(quandoBase + pt.seg * 1000).toISOString(), ...(editando ? { id: post.id } : {}), conta_id: cid,
-            automacao_id: p.tipo === "story" ? (pt.botao ? autoParte : null) : automacao_id, extras: extrasDe(pt.botao, autoParte, pt.orig) }));
+            automacao_id: p.tipo === "story" ? (pt.botao ? autoParte : null) : automacao_id, extras: extrasDe(pt.botao, autoParte, pt.orig, pt.seg) }));
         }
       }
       if (autoNova) p.automacao_id = autoNova;
+      if (celular) {
+        fechar(); aoSalvar?.();
+        const doPerfil = salvos.filter((x) => x.conta_id === contas[0]);
+        if (agora) modalCelular({ lista: doPerfil, conta: igs.find((c) => c.id === contas[0]), aoFim: aoSalvar });
+        else toast(`Pronto. Às ${new Date(base.agendar_para).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} do dia ${new Date(base.agendar_para).toLocaleDateString("pt-BR")} aparece "Postar pelo celular" na Agenda.`);
+        return;
+      }
       if (agora) {
         btn.textContent = "Publicando…";
         const r = [];
